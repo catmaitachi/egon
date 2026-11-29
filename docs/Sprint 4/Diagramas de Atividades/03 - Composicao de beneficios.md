@@ -1,6 +1,6 @@
 # Diagrama de Atividades — Composição de benefícios (2.5)
 
-Versão: Sprint 4 (Lab05S01). Transcrito de `Diagramas de Atividades.drawio`, página "2.5 - Benefícios adicionais". Cada raia é um grupo; ● início, ◉ final de atividade.
+Versão: Sprint 4 (Lab05S01). Transcrito de `Diagramas de Atividades.drawio`, página "2.5 - Benefícios adicionais". Única alteração: "Gravar BeneficioAdicional" virou "Gravar BeneficioCadastrado", o nome da entidade decidido no Lab05S02 para não colidir com o decorator `BeneficioAdicional`. Cada raia é um grupo; ● início, ◉ final de atividade.
 
 ```mermaid
 ---

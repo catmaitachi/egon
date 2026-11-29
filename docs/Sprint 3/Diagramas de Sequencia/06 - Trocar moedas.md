@@ -77,7 +77,7 @@ sequenceDiagram
   deactivate P12
   P6->>P13: 2.1.1.8: publishEvent(CupomNotificado)
   activate P13
-  P13->>P14: 2.1.1.8.1 [após o commit]: aoNotificar(evento)
+  P13-)P14: 2.1.1.8.1 [após o commit]: aoNotificar(evento)
   activate P14
   P14->>P15: 2.1.1.8.1.1: findWithReferenciasById(idAluno)
   activate P15

@@ -1,6 +1,6 @@
 # Diagrama de Classes
 
-Versão: Sprint 4 (Lab05S02). Parte do [diagrama da Sprint 3](../Sprint%203/Diagrama%20de%20Classes.md) e acrescenta os padrões GoF escolhidos no Lab05S01 ([Padroes de Projeto.md](../../Padroes%20de%20Projeto.md)): **Singleton** (2.1), **State** (2.3) e **Decorator** (2.5). Classes novas em roxo; services e controller existentes que passam a usar os padrões em contorno roxo. Controllers e services sem relação com os padrões ficam de fora.
+Versão: Sprint 4 (Lab05S02). Parte do [diagrama da Sprint 3](../Sprint%203/Diagrama%20de%20Classes.md) e acrescenta os padrões GoF escolhidos no Lab05S01 ([Padroes de Projeto.md](../../Padroes%20de%20Projeto.md)): **Singleton** (2.1), **State** (2.3) e **Decorator** (2.5). Classes novas em roxo; controllers e services que já existem e passam a usar os padrões, em contorno roxo (assinaturas como estão no código hoje; as novas, como a spec define). Controllers e services sem relação com os padrões ficam de fora.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#161415','primaryTextColor':'#fbf9fa','primaryBorderColor':'#6a4cff','secondaryColor':'#3f25c9','tertiaryColor':'#161415','lineColor':'#6a4cff','textColor':'#6a4cff','classText':'#fbf9fa','edgeLabelBackground':'#161415','clusterBkg':'transparent','clusterBorder':'#6a4cff','titleColor':'#6a4cff','noteBkgColor':'#3f25c9','noteTextColor':'#fbf9fa','noteBorderColor':'#6a4cff'},'themeCSS':'.edgeTerminals text,.edgeTerminals span{fill:#6a4cff!important;color:#6a4cff!important}'}}%%
@@ -154,19 +154,24 @@ classDiagram
   }
   class CotaSemestralService {
     <<service>>
-    +creditarCotas() void
+    +creditar() void
   }
   class ProfessorService {
     <<service>>
-    +cadastrar(dados) Professor
+    +cadastrar(requisicao: ProfessorCadastroRequest) ProfessorResponse
   }
 
   %% ---- 2.3 State ----
+  class ResgateController {
+    +resgatar(id: UUID, req: ResgateRequest) CupomResponse
+    +confirmar(id: UUID, codigo: String) CupomResponse
+    +cancelar(codigo: String) CupomResponse
+  }
   class ResgateService {
     <<service>>
-    +resgatar(aluno, vantagem) Resgate
-    +confirmar(empresa, codigo) Resgate
-    +cancelar(codigo) Resgate
+    +resgatar(idAluno: UUID, idVantagem: UUID) CupomResponse
+    +confirmar(empresa: UUID, digitado: String) CupomResponse
+    +cancelar(codigo: String) CupomResponse
     +expirarVencidos() void
   }
   class Resgate {
@@ -212,12 +217,17 @@ classDiagram
     <<record>>
     aluno: Aluno
     resgate: Resgate
+    oferta: OfertaVantagem
   }
 
   %% ---- 2.5 Decorator ----
+  class VantagemController {
+    +catalogo() List~VantagemCatalogoResponse~
+    +cadastrar(id: UUID, req: VantagemRequest, foto) VantagemResponse
+  }
   class VantagemService {
     <<service>>
-    +catalogo() List~OfertaVantagem~
+    +catalogo() List~VantagemCatalogoResponse~
   }
   class OfertaVantagem {
     <<interface>>
@@ -325,6 +335,10 @@ classDiagram
   BeneficioCadastrado --> TipoBeneficio
   CotaSemestralService ..> CotaSemestral
   ProfessorService ..> Professor
+  ResgateController --> ResgateService
+  VantagemController --> VantagemService
+  ContextoUso --> OfertaVantagem
+  ResgateService ..> MontadorDeOferta
 
   note for ConfiguracaoSistema "Singleton: escopo singleton do Spring (@Component).<br/>Valores num record imutável numa referência volatile,<br/>trocada só depois do commit."
   note for Resgate "Contexto do State: delega cada operação<br/>a status.estado(). Substitui Cupom."
@@ -359,4 +373,6 @@ classDiagram
   style ResgateService stroke:#6a4cff,stroke-width:3px
   style VantagemService stroke:#6a4cff,stroke-width:3px
   style ProfessorService stroke:#6a4cff,stroke-width:3px
+  style ResgateController stroke:#6a4cff,stroke-width:3px
+  style VantagemController stroke:#6a4cff,stroke-width:3px
 ```

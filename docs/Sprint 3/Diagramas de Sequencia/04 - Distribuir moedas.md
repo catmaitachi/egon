@@ -68,7 +68,7 @@ sequenceDiagram
   activate P12
   deactivate P12
   deactivate P12
-  P11->>P13: 1.1.1.9.2 [após o commit]: aoConfirmar(evento)
+  P11-)P13: 1.1.1.9.2 [após o commit]: aoConfirmar(evento)
   activate P13
   P13->>P5: 1.1.1.9.2.1: findById(idAluno)
   activate P5
