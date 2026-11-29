@@ -1,6 +1,6 @@
 # Especificação técnica — Lab05S02
 
-Release 3 do Egon. Detalha as três funcionalidades escolhidas no Lab05S01: responsabilidades das classes, colaborações entre objetos, decisões de projeto e integração com os módulos que já existem. **Por que** cada padrão foi escolhido está em [Padroes de Projeto.md](../../Padroes%20de%20Projeto.md) e não se repete aqui. A estrutura está no [Diagrama de Classes](Diagrama%20de%20Classes.md), e a infraestrutura no [Diagrama de Implantação](Diagrama%20de%20Implantacao.md).
+Release 3 do Egon. Detalha as três funcionalidades escolhidas no Lab05S01: responsabilidades das classes, colaborações entre objetos, decisões de projeto e integração com os módulos que já existem. **Por que** cada padrão foi escolhido está em [Padroes de Projeto.md](Padroes%20de%20Projeto.md) e não se repete aqui. A estrutura está no [Diagrama de Classes](Diagrama%20de%20Classes.md), e a infraestrutura no [Diagrama de Implantação](Diagrama%20de%20Implantacao.md).
 
 Convenções: os erros seguem o `ErroResponse` atual (`{ codigo, mensagem, campos }`). Eventos e e-mails saem depois do commit, com `@TransactionalEventListener(phase = AFTER_COMMIT)`, como o `NotificacaoHandler` já faz.
 

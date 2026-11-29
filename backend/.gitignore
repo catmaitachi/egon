@@ -24,3 +24,6 @@ data/
 
 ### VS Code ###
 .vscode/
+
+# Cópia antiga do backend gerada pela IDE
+bin/
