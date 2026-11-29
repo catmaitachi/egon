@@ -36,7 +36,7 @@ import com.egon.model.Professor;
 import com.egon.model.TipoVantagem;
 import com.egon.repository.AlunoRepository;
 import com.egon.repository.CarteiraRepository;
-import com.egon.repository.CupomRepository;
+import com.egon.repository.ResgateRepository;
 import com.egon.repository.CursoRepository;
 import com.egon.repository.InstituicaoRepository;
 import com.egon.repository.ProfessorRepository;
@@ -46,6 +46,8 @@ import com.egon.repository.TrocaRepository;
 import com.egon.service.AlunoService;
 import com.egon.service.EmpresaService;
 import com.egon.service.ResgateService;
+import com.egon.security.ContaLogada;
+import com.egon.security.Perfil;
 import com.egon.service.TransacaoService;
 import com.egon.service.VantagemService;
 
@@ -77,7 +79,7 @@ class EmailsDoCupomTest {
     @Autowired ProfessorRepository professores;
     @Autowired TransacaoRepository transacaoRepository;
     @Autowired CarteiraRepository carteiras;
-    @Autowired CupomRepository cupons;
+    @Autowired ResgateRepository cupons;
     @Autowired TrocaDebitoRepository debitos;
     @Autowired TrocaRepository trocas;
     @Autowired CursoRepository cursos;
@@ -177,6 +179,28 @@ class EmailsDoCupomTest {
         resgates.confirmar(livraria, codigo);
 
         verify(smtp, after(1500).times(4)).send(any(MimeMessage.class));
+    }
+
+    @Test
+    @DisplayName("Cancelar o resgate manda e-mail ao aluno com os Egos devolvidos")
+    void cancelamentoAvisaOAluno() throws Exception {
+        transacoes.enviar(helena, new TransacaoRequest(ana, 100, "Monitoria."));
+        String codigo = resgates.resgatar(ana, livro).codigo();
+        emailsDoCupom(4);
+
+        resgates.cancelar(new ContaLogada(ana, Perfil.ALUNO, "Ana Souza", "ana", "x"), codigo);
+
+        List<MimeMessage> emails = emailsDoCupom(5);
+        MimeMessage cancelado = emails.stream().filter(m -> {
+            try {
+                return m.getSubject().contains("cancelado");
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }).findFirst().orElseThrow();
+        assertThat(para(cancelado)).isEqualTo(EMAIL_ANA);
+        assertThat(cancelado.getSubject()).isEqualTo("Seu cupom " + codigo + " foi cancelado");
+        assertThat((String) cancelado.getContent()).contains(codigo, "Livro técnico", "40 Egos", "100 Egos");
     }
 
     @Test

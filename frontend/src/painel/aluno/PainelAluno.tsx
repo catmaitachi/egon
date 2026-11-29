@@ -131,7 +131,15 @@ export function PainelAluno() {
           cupons.reload()
         }}
       />
-      <CupomDialog cupom={aberto} onClose={() => setAberto(null)} />
+      <CupomDialog
+        cupom={aberto}
+        onClose={() => setAberto(null)}
+        onCancelado={(c) => {
+          setAberto(c)
+          extrato.reload()
+          cupons.reload()
+        }}
+      />
       <LiveNotices items={avisos.items} onClose={avisos.close} />
     </>
   )

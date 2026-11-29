@@ -92,7 +92,7 @@ public class NotificacaoHandler extends TextWebSocketHandler {
         }
     }
 
-    /** Cupom emitido (aluno e empresa) ou usado (aluno). */
+    /** Cupom emitido, cancelado ou expirado (aluno e empresa) ou usado (aluno). */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void aoMudarCupom(CupomNotificado evento) {
         for (TransferenciaNotificada.Aviso aviso : evento.avisos()) {

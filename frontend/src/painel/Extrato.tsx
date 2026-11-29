@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import {
+  ArrowCounterClockwiseIcon,
   ArrowDownLeftIcon,
   ArrowsLeftRightIcon,
   ArrowUpRightIcon,
@@ -26,6 +27,7 @@ const tipos: Record<Movimento['tipo'], { icon: Icon; entrada: boolean }> = {
   TRANSFERENCIA_ENVIADA: { icon: ArrowsLeftRightIcon, entrada: false },
   TRANSFERENCIA_RECEBIDA: { icon: ArrowsLeftRightIcon, entrada: true },
   RESGATE: { icon: TicketIcon, entrada: false },
+  ESTORNO: { icon: ArrowCounterClockwiseIcon, entrada: true },
 }
 
 function quem(m: Movimento) {
@@ -42,6 +44,8 @@ function quem(m: Movimento) {
       return `Repasse de ${m.pessoa?.nome ?? ''}`
     case 'RESGATE':
       return `${m.motivo ?? ''}, na ${m.pessoa?.nome ?? ''}`
+    case 'ESTORNO':
+      return `Devolução de ${m.motivo ?? ''}, na ${m.pessoa?.nome ?? ''}`
   }
 }
 

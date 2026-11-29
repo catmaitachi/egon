@@ -1,5 +1,6 @@
 import { coins } from '../content'
-import type { Regras, StatusTransferencia, TipoVantagem } from '../lib/api'
+import type { Cupom, Regras, StatusTransferencia, TipoVantagem } from '../lib/api'
+import { dataHora } from '../lib/format'
 
 // Textos dos painéis que mais de uma tela usa.
 
@@ -10,6 +11,20 @@ export const nomeDoStatus: Record<StatusTransferencia, string> = {
   APROVADA: 'Concluído',
   RECUSADA: 'Recusado pelo professor',
   CANCELADA: 'Cancelado',
+}
+
+// Onde o cupom está no ciclo (2.3), numa frase curta para as listas e para a conferência.
+export function situacaoDoCupom(c: Cupom) {
+  switch (c.status) {
+    case 'CONFIRMADO':
+      return `Usado em ${dataHora(c.dataUso ?? c.data)}`
+    case 'CANCELADO':
+      return `Cancelado em ${dataHora(c.dataEstorno ?? c.data)}`
+    case 'EXPIRADO':
+      return c.dataEstorno ? `Expirou em ${dataHora(c.validade)}, valor devolvido` : `Expirou em ${dataHora(c.validade)}`
+    default:
+      return `Vale até ${dataHora(c.validade)}`
+  }
 }
 
 // As regras do professor em uma frase, para o aluno saber antes de pedir.

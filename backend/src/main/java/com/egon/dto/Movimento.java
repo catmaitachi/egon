@@ -3,7 +3,7 @@ package com.egon.dto;
 import java.time.Instant;
 
 import com.egon.model.CotaSemestral;
-import com.egon.model.Cupom;
+import com.egon.model.Resgate;
 import com.egon.model.StatusTransferencia;
 import com.egon.model.Troca;
 import com.egon.model.Transacao;
@@ -56,9 +56,17 @@ public record Movimento(
     }
 
     /** No extrato do aluno: o resgate é saída; o motivo é a vantagem, a pessoa é a empresa, e vem o código do cupom. */
-    public static Movimento resgate(Cupom cupom) {
+    public static Movimento resgate(Resgate cupom) {
         Troca troca = cupom.getTroca();
         return new Movimento("RESGATE", troca.getId().toString(), troca.getData(), troca.getValor(),
+                troca.getVantagem().getNome(), PessoaResponse.de(troca.getVantagem().getEmpresa()), null, null, null,
+                cupom.getCodigo());
+    }
+
+    /** Resgate cancelado, ou expirado com estorno (2.3): o valor volta, como entrada. */
+    public static Movimento estorno(Resgate cupom) {
+        Troca troca = cupom.getTroca();
+        return new Movimento("ESTORNO", "estorno-" + troca.getId(), cupom.getDataEstorno(), troca.getValor(),
                 troca.getVantagem().getNome(), PessoaResponse.de(troca.getVantagem().getEmpresa()), null, null, null,
                 cupom.getCodigo());
     }

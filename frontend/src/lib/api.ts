@@ -116,7 +116,7 @@ export type StatusTransferencia = 'PENDENTE' | 'APROVADA' | 'RECUSADA' | 'CANCEL
 
 // O valor é sempre positivo: o sinal vem do tipo. Repasses trazem status e a origem (o professor dos Egos).
 export type Movimento = {
-  tipo: 'RECEBIMENTO' | 'ENVIO' | 'COTA' | 'TRANSFERENCIA_ENVIADA' | 'TRANSFERENCIA_RECEBIDA' | 'RESGATE'
+  tipo: 'RECEBIMENTO' | 'ENVIO' | 'COTA' | 'TRANSFERENCIA_ENVIADA' | 'TRANSFERENCIA_RECEBIDA' | 'RESGATE' | 'ESTORNO'
   id: string
   data: string
   valor: number
@@ -165,15 +165,21 @@ export type VantagemCatalogo = Omit<Vantagem, 'alunosComSaldo'> & { empresa: Pes
 export type VantagemDados = { nome: string; descricao: string; custo: string; tipo: TipoVantagem | ''; foto: File | null }
 
 // HU09/HU10: o cupom de um resgate. EMITIDO espera a empresa conferir; USADO já foi trocado.
+// 2.3: o resgate passa por cinco estados; o aluno e a empresa veem do aguardando em diante.
+export type StatusResgate = 'SOLICITADO' | 'AGUARDANDO_UTILIZACAO' | 'CONFIRMADO' | 'CANCELADO' | 'EXPIRADO'
+
 export type Cupom = {
   codigo: string
-  status: 'EMITIDO' | 'USADO'
+  status: StatusResgate
   data: string
   valor: number
   vantagem: Pessoa
   empresa: Pessoa
   aluno: Pessoa
   dataUso: string | null
+  validade: string
+  // Quando os Egos voltaram às carteiras (cancelado, ou expirado com estorno).
+  dataEstorno: string | null
 }
 
 export type Resumo = {
@@ -188,11 +194,13 @@ export type Resumo = {
 export type EventoTransferencia = 'SOLICITADA' | 'APROVADA' | 'RECUSADA' | 'CANCELADA'
 
 // Mensagens do servidor no WebSocket. `saldo` é sempre o de quem recebe o aviso.
+export type EventoCupom = 'EMITIDO' | 'USADO' | 'CANCELADO' | 'EXPIRADO'
+
 export type Notificacao =
   | { tipo: 'MOEDAS_RECEBIDAS'; transacao: Transacao; saldo: number }
   | { tipo: 'ENVIO_CONFIRMADO'; transacao: Transacao; saldo: number }
   | { tipo: 'TRANSFERENCIA'; evento: EventoTransferencia; transferencia: Transferencia; saldo: number }
-  | { tipo: 'CUPOM'; evento: 'EMITIDO' | 'USADO'; cupom: Cupom; saldo: number }
+  | { tipo: 'CUPOM'; evento: EventoCupom; cupom: Cupom; saldo: number }
 
 // O backend sempre responde erro como { codigo, mensagem, campos }.
 export class ApiError extends Error {
@@ -286,6 +294,7 @@ export const api = {
       request<Transferencia>(`/alunos/${id}/transferencias`, send('POST', dados)),
     resgatar: (id: string, vantagemId: string) => request<Cupom>(`/alunos/${id}/resgates`, send('POST', { vantagemId })),
     cupons: (id: string) => request<Cupom[]>(`/alunos/${id}/cupons`),
+    cancelarCupom: (codigo: string) => request<Cupom>(`/cupons/${encodeURIComponent(codigo)}/cancelar`, send('POST')),
   },
   empresas: {
     listar: () => request<Empresa[]>('/empresas'),

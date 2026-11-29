@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,18 +17,20 @@ import com.egon.dto.CupomResponse;
 import com.egon.exception.ApiException;
 import com.egon.model.Aluno;
 import com.egon.model.Carteira;
-import com.egon.model.Cupom;
-import com.egon.model.StatusCupom;
+import com.egon.model.ContextoUso;
+import com.egon.model.Resgate;
+import com.egon.model.StatusResgate;
 import com.egon.model.Troca;
 import com.egon.model.TrocaDebito;
 import com.egon.model.Vantagem;
 import com.egon.repository.AlunoRepository;
 import com.egon.repository.CarteiraRepository;
-import com.egon.repository.CupomRepository;
+import com.egon.repository.ResgateRepository;
 import com.egon.repository.ProfessorRepository;
 import com.egon.repository.TrocaDebitoRepository;
 import com.egon.repository.TrocaRepository;
 import com.egon.repository.VantagemRepository;
+import com.egon.security.ContaLogada;
 import com.egon.security.Perfil;
 import com.egon.service.TransferenciaNotificada.Aviso;
 
@@ -52,7 +55,9 @@ public class ResgateService {
     private final CarteiraRepository carteiras;
     private final TrocaRepository trocas;
     private final TrocaDebitoRepository debitos;
-    private final CupomRepository cupons;
+    private final ResgateRepository cupons;
+    private final ConfiguracaoSistema configuracao;
+    private final MovimentoDeEgos carteirasDoResgate;
     private final Clock relogio;
     private final ApplicationEventPublisher eventos;
 
@@ -92,8 +97,9 @@ public class ResgateService {
         do {
             codigo = CodigoCupom.novo();
         } while (cupons.existsById(codigo));
-        Cupom cupom = cupons.save(new Cupom(codigo, troca));
-        CupomResponse resposta = CupomResponse.de(cupom);
+        Resgate resgate = new Resgate(troca);
+        resgate.gerarCupom(codigo, contexto());
+        CupomResponse resposta = CupomResponse.de(cupons.save(resgate));
         eventos.publishEvent(new CupomNotificado("EMITIDO", resposta, List.of(
                 new Aviso(Perfil.ALUNO, idAluno, total - vantagem.getCusto()),
                 new Aviso(Perfil.EMPRESA, vantagem.getEmpresa().getId(), 0))));
@@ -119,20 +125,56 @@ public class ResgateService {
                 .orElseThrow(ApiException::cupomNaoEncontrado);
     }
 
+    /** Quem já foi confirmado responde CUPOM_USADO; vencido expira agora e volta {@code expirouAgora}. */
     @Transactional
-    public CupomResponse confirmar(UUID empresa, String digitado) {
-        Cupom cupom = cupons.findBloqueadoByCodigo(codigo(digitado))
+    public ConfirmacaoResultado confirmar(UUID empresa, String digitado) {
+        Resgate resgate = cupons.findBloqueadoByCodigo(codigo(digitado))
                 .filter(c -> c.getTroca().getVantagem().getEmpresa().getId().equals(empresa))
                 .orElseThrow(ApiException::cupomNaoEncontrado);
-        if (cupom.getStatus() == StatusCupom.USADO) {
-            throw ApiException.cupomUsado();
+        boolean confirmado = resgate.confirmar(contexto());
+        CupomResponse resposta = avisar(resgate, confirmado ? "USADO" : "EXPIRADO");
+        return new ConfirmacaoResultado(resposta, !confirmado);
+    }
+
+    /** O aluno cancela o próprio resgate; o admin, qualquer um. Para outro aluno o cupom não existe. */
+    @Transactional
+    public CupomResponse cancelar(ContaLogada quem, String digitado) {
+        Resgate resgate = cupons.findBloqueadoByCodigo(codigo(digitado))
+                .filter(c -> quem.getPerfil() == Perfil.ADMIN || c.getTroca().getAluno().getId().equals(quem.getId()))
+                .orElseThrow(ApiException::cupomNaoEncontrado);
+        resgate.cancelar(contexto());
+        return avisar(resgate, "CANCELADO");
+    }
+
+    /** Uma vez por dia, logo depois da meia-noite: expira os resgates que passaram da validade. */
+    @Scheduled(cron = "0 10 0 * * *", zone = "America/Sao_Paulo")
+    @Transactional
+    public void expirarVencidos() {
+        ContextoUso ctx = contexto();
+        for (String codigo : cupons.codigosVencidos(ctx.agora())) {
+            Resgate resgate = cupons.findBloqueadoByCodigo(codigo).orElseThrow();
+            // Entre a lista e a trava alguém pode ter confirmado ou cancelado.
+            if (resgate.getStatus() == StatusResgate.AGUARDANDO_UTILIZACAO) {
+                resgate.expirar(ctx);
+                avisar(resgate, "EXPIRADO");
+            }
         }
-        cupom.usar(agora());
-        CupomResponse resposta = CupomResponse.de(cupom);
-        UUID aluno = cupom.getTroca().getAluno().getId();
-        eventos.publishEvent(new CupomNotificado("USADO", resposta,
-                List.of(new Aviso(Perfil.ALUNO, aluno, carteiras.somaPorAluno(aluno)))));
+    }
+
+    /** O aviso sai depois do commit: o aluno com o saldo novo; a empresa também, quando o cupom some da fila dela. */
+    private CupomResponse avisar(Resgate resgate, String evento) {
+        CupomResponse resposta = CupomResponse.de(resgate);
+        UUID aluno = resgate.getTroca().getAluno().getId();
+        List<Aviso> avisos = new ArrayList<>(List.of(new Aviso(Perfil.ALUNO, aluno, carteiras.somaPorAluno(aluno))));
+        if (!"USADO".equals(evento)) {
+            avisos.add(new Aviso(Perfil.EMPRESA, resgate.getTroca().getVantagem().getEmpresa().getId(), 0));
+        }
+        eventos.publishEvent(new CupomNotificado(evento, resposta, avisos));
         return resposta;
+    }
+
+    private ContextoUso contexto() {
+        return new ContextoUso(agora(), configuracao.consultar(), carteirasDoResgate);
     }
 
     private static String codigo(String digitado) {

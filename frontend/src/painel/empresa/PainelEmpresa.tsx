@@ -5,6 +5,7 @@ import { api, fotoUrl, type Vantagem } from '../../lib/api'
 import { maskCnpj } from '../../lib/format'
 import { useConta } from '../../lib/sessao'
 import { dataHora } from '../../lib/format'
+import { situacaoDoCupom } from '../textos'
 import { useLiveNotices } from '../../lib/useLiveNotices'
 import { useLoad } from '../../lib/useLoad'
 import { useNotificacoes } from '../../lib/useNotificacoes'
@@ -41,7 +42,13 @@ export function PainelEmpresa() {
   // Resgate novo de uma vantagem desta empresa: a lista de resgates atualiza e aparece o aviso.
   useNotificacoes({
     onMensagem: (n) => {
-      if (n.tipo !== 'CUPOM' || n.evento !== 'EMITIDO' || vistos.current.has(n.cupom.codigo)) return
+      if (n.tipo !== 'CUPOM') return
+      // Cancelado ou expirado: o cupom sai da fila da loja, sem aviso (a empresa não fez nada).
+      if (n.evento === 'CANCELADO' || n.evento === 'EXPIRADO') {
+        cupons.reload()
+        return
+      }
+      if (n.evento !== 'EMITIDO' || vistos.current.has(n.cupom.codigo)) return
       vistos.current.add(n.cupom.codigo)
       cupons.reload()
       vantagens.reload()
@@ -111,7 +118,7 @@ export function PainelEmpresa() {
                     </p>
                     <p className="text-sm text-ink-soft">
                       <span className="tabular-nums">{c.codigo}</span> ·{' '}
-                      {c.status === 'EMITIDO' ? `resgatado em ${dataHora(c.data)}` : `trocado em ${dataHora(c.dataUso ?? c.data)}`}
+                      {c.status === 'AGUARDANDO_UTILIZACAO' ? `resgatado em ${dataHora(c.data)} · ${situacaoDoCupom(c).toLowerCase()}` : situacaoDoCupom(c)}
                     </p>
                   </div>
                 )}

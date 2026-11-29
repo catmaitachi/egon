@@ -20,7 +20,7 @@ import {
   WalletIcon,
   type Icon,
 } from '@phosphor-icons/react'
-import type { Cupom, EventoTransferencia, Transacao, Transferencia } from './lib/api'
+import type { Cupom, EventoCupom, EventoTransferencia, Transacao, Transferencia } from './lib/api'
 import { dataHora } from './lib/format'
 
 // Nome do site e da moeda. Trocar aqui muda a página inteira.
@@ -201,10 +201,20 @@ export const notifications = {
     return { title: titulos[evento], text: textos[evento], message: t.motivo }
   },
   // Cupom (HU10): para o aluno, emitido no resgate e usado na loja; para a empresa, um resgate novo.
-  cupomAluno: ({ evento, cupom: c, saldo }: { evento: 'EMITIDO' | 'USADO'; cupom: Cupom; saldo: number }): LiveNotice =>
-    evento === 'EMITIDO'
-      ? { title: 'Cupom gerado', text: `${c.vantagem.nome}, na ${c.empresa.nome}, por ${coins(c.valor)}. Seu saldo: ${coins(saldo)}.`, message: c.codigo }
-      : { title: 'Cupom usado', text: `${c.empresa.nome} confirmou ${c.vantagem.nome} em ${dataHora(c.dataUso ?? c.data)}.`, message: c.codigo },
+  cupomAluno: ({ evento, cupom: c, saldo }: { evento: EventoCupom; cupom: Cupom; saldo: number }): LiveNotice => {
+    switch (evento) {
+      case 'EMITIDO':
+        return { title: 'Cupom gerado', text: `${c.vantagem.nome}, na ${c.empresa.nome}, por ${coins(c.valor)}. Seu saldo: ${coins(saldo)}.`, message: c.codigo }
+      case 'USADO':
+        return { title: 'Cupom usado', text: `${c.empresa.nome} confirmou ${c.vantagem.nome} em ${dataHora(c.dataUso ?? c.data)}.`, message: c.codigo }
+      case 'CANCELADO':
+        return { title: 'Resgate cancelado', text: `${coins(c.valor)} de ${c.vantagem.nome} voltaram. Seu saldo: ${coins(saldo)}.`, message: c.codigo }
+      case 'EXPIRADO':
+        return c.dataEstorno
+          ? { title: 'Cupom expirado', text: `${c.vantagem.nome} passou da validade; ${coins(c.valor)} voltaram. Seu saldo: ${coins(saldo)}.`, message: c.codigo }
+          : { title: 'Cupom expirado', text: `${c.vantagem.nome} passou da validade sem ser trocado.`, message: c.codigo }
+    }
+  },
   cupomEmpresa: ({ cupom: c }: { cupom: Cupom }): LiveNotice => ({
     title: 'Novo resgate',
     text: `${c.aluno.nome} resgatou ${c.vantagem.nome}. Confira o código quando o aluno chegar.`,

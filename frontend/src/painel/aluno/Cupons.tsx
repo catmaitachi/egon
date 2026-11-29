@@ -6,26 +6,71 @@ import { ActionButton } from '../../components/controls'
 import { Dialog } from '../../components/Dialog'
 import { FormAlert } from '../../components/fields'
 import { QrCupom } from '../../components/QrCupom'
+import { situacaoDoCupom } from '../textos'
 import { ListState, rowClass } from '../../components/states'
 
 // O cupom para mostrar na loja: QR (leva a empresa direto à confirmação) e o código para ditar.
-export function CupomDialog({ cupom, onClose }: { cupom: Cupom | null; onClose: () => void }) {
+// Enquanto espera a loja, o aluno pode desistir: os Egos voltam e o código deixa de valer.
+export function CupomDialog({ cupom, onClose, onCancelado }: { cupom: Cupom | null; onClose: () => void; onCancelado: (c: Cupom) => void }) {
   return (
     <Dialog open={cupom !== null} onClose={onClose} title={cupom?.vantagem.nome ?? 'Cupom'} narrow>
-      {cupom && (
-        <div className="grid justify-items-center gap-5 text-center">
-          <QrCupom codigo={cupom.codigo} />
-          <p className="font-display text-2xl font-bold tracking-[0.06em] tabular-nums">{cupom.codigo}</p>
-          {cupom.status === 'EMITIDO' ? (
-            <p className="max-w-[30ch] text-ink-soft">
-              Mostre na {cupom.empresa.nome}. A empresa lê o QR ou digita o código e confirma a troca.
-            </p>
-          ) : (
-            <p className="text-ink-soft">Usado em {dataHora(cupom.dataUso ?? cupom.data)}.</p>
-          )}
-        </div>
-      )}
+      {cupom && <ConteudoDoCupom key={cupom.codigo} cupom={cupom} onCancelado={onCancelado} />}
     </Dialog>
+  )
+}
+
+function ConteudoDoCupom({ cupom, onCancelado }: { cupom: Cupom; onCancelado: (c: Cupom) => void }) {
+  const [desistindo, setDesistindo] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const aguardando = cupom.status === 'AGUARDANDO_UTILIZACAO'
+
+  const cancelar = async () => {
+    setBusy(true)
+    setErro(null)
+    try {
+      onCancelado(await api.alunos.cancelarCupom(cupom.codigo))
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Algo deu errado. Tente de novo.')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="grid justify-items-center gap-5 text-center">
+      {aguardando && <QrCupom codigo={cupom.codigo} />}
+      <p className={`font-display text-2xl font-bold tracking-[0.06em] tabular-nums ${aguardando ? '' : 'text-ink-soft line-through decoration-1'}`}>
+        {cupom.codigo}
+      </p>
+      {aguardando ? (
+        <p className="max-w-[32ch] text-ink-soft">
+          Mostre na {cupom.empresa.nome} até {dataHora(cupom.validade)}. A empresa lê o QR ou digita o código e confirma a troca.
+        </p>
+      ) : (
+        <p className="text-ink-soft">{situacaoDoCupom(cupom)}.</p>
+      )}
+      {erro && <FormAlert>{erro}</FormAlert>}
+      {aguardando &&
+        (desistindo ? (
+          <div className="grid w-full gap-4 rounded-[20px] p-5 text-left ring-1 ring-line">
+            <p>
+              Cancelar o resgate? {coins(cupom.valor)} voltam para o seu saldo e este código deixa de valer na {cupom.empresa.nome}.
+            </p>
+            <div className="flex flex-wrap justify-end gap-3">
+              <ActionButton variant="quiet" onClick={() => setDesistindo(false)}>
+                Manter cupom
+              </ActionButton>
+              <ActionButton variant="outline" busy={busy} onClick={cancelar}>
+                {busy ? 'Cancelando…' : 'Cancelar resgate'}
+              </ActionButton>
+            </div>
+          </div>
+        ) : (
+          <ActionButton variant="quiet" onClick={() => setDesistindo(true)}>
+            Desistir deste resgate
+          </ActionButton>
+        ))}
+    </div>
   )
 }
 
@@ -80,9 +125,9 @@ type MeusCuponsProps = {
   onAbrir: (c: Cupom) => void
 }
 
-// Os cupons do aluno: os que esperam a loja primeiro, depois os já usados.
+// Os cupons do aluno: os que esperam a loja primeiro, depois os encerrados (usados, cancelados, expirados).
 export function MeusCupons({ cupons, onAbrir }: MeusCuponsProps) {
-  const ordenados = cupons.data?.toSorted((a, b) => (a.status === b.status ? 0 : a.status === 'EMITIDO' ? -1 : 1)) ?? null
+  const ordenados = cupons.data?.toSorted((a, b) => Number(b.status === 'AGUARDANDO_UTILIZACAO') - Number(a.status === 'AGUARDANDO_UTILIZACAO')) ?? null
   return (
     <ListState
       items={ordenados}
@@ -98,11 +143,11 @@ export function MeusCupons({ cupons, onAbrir }: MeusCuponsProps) {
             <span className="block font-medium break-words">{c.vantagem.nome}</span>
             <span className="block text-sm text-ink-soft">
               {c.empresa.nome} · <span className="tabular-nums">{c.codigo}</span> ·{' '}
-              {c.status === 'EMITIDO' ? 'Para usar' : `Usado em ${dataHora(c.dataUso ?? c.data)}`}
+              {situacaoDoCupom(c)}
             </span>
           </p>
-          <ActionButton variant={c.status === 'EMITIDO' ? 'outline' : 'quiet'} onClick={() => onAbrir(c)}>
-            {c.status === 'EMITIDO' ? 'Mostrar cupom' : 'Ver'}
+          <ActionButton variant={c.status === 'AGUARDANDO_UTILIZACAO' ? 'outline' : 'quiet'} onClick={() => onAbrir(c)}>
+            {c.status === 'AGUARDANDO_UTILIZACAO' ? 'Mostrar cupom' : 'Ver'}
           </ActionButton>
         </div>
       )}

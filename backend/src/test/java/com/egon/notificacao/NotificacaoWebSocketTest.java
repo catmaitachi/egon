@@ -53,7 +53,7 @@ import com.egon.repository.CarteiraRepository;
 import com.egon.repository.InstituicaoRepository;
 import com.egon.repository.CursoRepository;
 import com.egon.repository.ProfessorRepository;
-import com.egon.repository.CupomRepository;
+import com.egon.repository.ResgateRepository;
 import com.egon.repository.TransacaoRepository;
 import com.egon.repository.TrocaDebitoRepository;
 import com.egon.repository.TrocaRepository;
@@ -82,7 +82,7 @@ class NotificacaoWebSocketTest {
     @Autowired EmpresaService empresas;
     @Autowired VantagemService vantagens;
     @Autowired ResgateService resgates;
-    @Autowired CupomRepository cupons;
+    @Autowired ResgateRepository cupons;
     @Autowired TrocaDebitoRepository debitos;
     @Autowired TrocaRepository trocas;
     @Autowired AlunoRepository alunos;

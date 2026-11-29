@@ -102,7 +102,7 @@ class ResgateTest {
         resgatar(ana, livro)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.codigo").value(matchesPattern(FORMATO)))
-                .andExpect(jsonPath("$.status").value("EMITIDO"))
+                .andExpect(jsonPath("$.status").value("AGUARDANDO_UTILIZACAO"))
                 .andExpect(jsonPath("$.valor").value(120))
                 .andExpect(jsonPath("$.vantagem.nome").value("Livro da bibliografia"))
                 .andExpect(jsonPath("$.empresa.nome").value("Livraria Central"))
@@ -163,11 +163,11 @@ class ResgateTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.codigo").value(codigo))
                 .andExpect(jsonPath("$.aluno.nome").value("Ana Souza"))
-                .andExpect(jsonPath("$.status").value("EMITIDO"));
+                .andExpect(jsonPath("$.status").value("AGUARDANDO_UTILIZACAO"));
 
         confirmar(livraria, codigo, comoEmpresa(livraria))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("USADO"))
+                .andExpect(jsonPath("$.status").value("CONFIRMADO"))
                 .andExpect(jsonPath("$.dataUso").exists());
         confirmar(livraria, codigo, comoEmpresa(livraria))
                 .andExpect(status().isConflict())
@@ -175,7 +175,7 @@ class ResgateTest {
 
         mvc.perform(get("/alunos/" + ana + "/cupons").with(comoAluno(ana)))
                 .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].status").value("USADO"));
+                .andExpect(jsonPath("$[0].status").value("CONFIRMADO"));
         mvc.perform(get("/empresas/" + livraria + "/cupons").with(comoEmpresa(livraria)))
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].codigo").value(codigo));

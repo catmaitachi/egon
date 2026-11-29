@@ -213,6 +213,16 @@ public class ApiException extends RuntimeException {
                 "Nenhum cupom com este código nas suas vantagens. Confira o código.");
     }
 
+    public static ApiException transicaoInvalida() {
+        return new ApiException(HttpStatus.CONFLICT, "TRANSICAO_INVALIDA", null,
+                "Este cupom não pode mais passar por esta operação.");
+    }
+
+    public static ApiException cupomExpirado() {
+        return new ApiException(HttpStatus.CONFLICT, "CUPOM_EXPIRADO", "codigo",
+                "Este cupom expirou e não pode mais ser trocado.");
+    }
+
     public static ApiException cupomUsado() {
         return new ApiException(HttpStatus.CONFLICT, "CUPOM_USADO", "codigo",
                 "Este cupom já foi usado.");

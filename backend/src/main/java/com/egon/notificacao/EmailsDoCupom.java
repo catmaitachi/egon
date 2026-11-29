@@ -38,6 +38,8 @@ public class EmailsDoCupom {
 
     static final String TEMPLATE_ALUNO = "email/cupom-aluno";
     static final String TEMPLATE_EMPRESA = "email/cupom-empresa";
+    static final String TEMPLATE_CANCELADO = "email/cupom-cancelado";
+    static final String TEMPLATE_EXPIRADO = "email/cupom-expirado";
 
     private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 
@@ -61,6 +63,10 @@ public class EmailsDoCupom {
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void aoNotificar(CupomNotificado evento) {
+        if ("CANCELADO".equals(evento.evento()) || "EXPIRADO".equals(evento.evento())) {
+            fimDoCupom(evento);
+            return;
+        }
         if (!"EMITIDO".equals(evento.evento())) {
             return;
         }
@@ -101,6 +107,29 @@ public class EmailsDoCupom {
                 .queryParam("cupom", cupom.codigo()).build().toUriString());
         email.enviar(empresa.getEmail(), "Novo resgate: " + vantagem.getNome() + " (cupom " + cupom.codigo() + ")",
                 TEMPLATE_EMPRESA, daEmpresa);
+    }
+
+    /** 2.3: cancelado ou expirado, só o aluno recebe (a empresa vê o cupom sumir da fila no app). */
+    private void fimDoCupom(CupomNotificado evento) {
+        CupomResponse cupom = evento.cupom();
+        Aluno aluno = alunos.findWithReferenciasById(cupom.aluno().id()).orElse(null);
+        if (aluno == null) {
+            log.warn("Cupom {} sem aluno para o e-mail", cupom.codigo());
+            return;
+        }
+        boolean cancelado = "CANCELADO".equals(evento.evento());
+        Map<String, Object> dados = new HashMap<>();
+        dados.put("codigo", cupom.codigo());
+        dados.put("nomeVantagem", cupom.vantagem().nome());
+        dados.put("nomeEmpresa", cupom.empresa().nome());
+        dados.put("nomeAluno", aluno.getNome());
+        dados.put("valor", EmailsDaTransacao.egos(cupom.valor()));
+        dados.put("devolvido", cupom.dataEstorno() != null);
+        dados.put("saldo", EmailsDaTransacao.egos(evento.avisos().stream()
+                .filter(a -> a.perfil() == Perfil.ALUNO).mapToInt(a -> a.saldo()).findFirst().orElse(0)));
+        dados.put("linkPainel", urlFront + "/painel");
+        email.enviar(aluno.getEmail(), "Seu cupom " + cupom.codigo() + (cancelado ? " foi cancelado" : " expirou"),
+                cancelado ? TEMPLATE_CANCELADO : TEMPLATE_EXPIRADO, dados);
     }
 
 }

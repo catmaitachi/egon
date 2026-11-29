@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { coins } from '../../content'
 import { api, type Cupom } from '../../lib/api'
 import { dataHora } from '../../lib/format'
+import { situacaoDoCupom } from '../textos'
 import { useFormSubmit } from '../../lib/useFormSubmit'
 import { ActionButton } from '../../components/controls'
 import { FormAlert, TextField } from '../../components/fields'
@@ -10,7 +11,7 @@ import { Notice } from '../../components/states'
 type Props = { empresa: string; inicial: string; onConfirmado: (c: Cupom) => void }
 
 // HU10 na loja: a empresa digita o código (ou chega pelo link do QR, com ele preenchido), vê quem
-// resgatou o quê e confirma a troca. Cupom já usado não confirma de novo.
+// resgatou o quê e confirma a troca. Só o cupom que aguarda a loja pode ser confirmado.
 export function ConferirCupom({ empresa, inicial, onConfirmado }: Props) {
   const { formRef, sending, errors, alert, submit, clear } = useFormSubmit()
   const [codigo, setCodigo] = useState(inicial)
@@ -49,6 +50,8 @@ export function ConferirCupom({ empresa, inicial, onConfirmado }: Props) {
       onConfirmado(usado)
     } catch (e) {
       setErroConfirmar(e instanceof Error ? e.message : 'Algo deu errado. Tente de novo.')
+      // Vencido, cancelado ou já usado por outra aba: a situação na tela precisa mudar junto.
+      api.empresas.buscarCupom(empresa, cupom.codigo).then(setCupom, () => {})
     } finally {
       setConfirmando(false)
     }
@@ -93,12 +96,12 @@ export function ConferirCupom({ empresa, inicial, onConfirmado }: Props) {
             </div>
             <div>
               <dt className="text-sm text-ink-soft">Situação</dt>
-              <dd>{cupom.status === 'EMITIDO' ? 'Pronto para usar' : `Já usado em ${dataHora(cupom.dataUso ?? cupom.data)}`}</dd>
+              <dd>{cupom.status === 'AGUARDANDO_UTILIZACAO' ? `Pronto para usar, ${situacaoDoCupom(cupom).toLowerCase()}` : situacaoDoCupom(cupom)}</dd>
             </div>
           </dl>
           {erroConfirmar && <FormAlert>{erroConfirmar}</FormAlert>}
           <Notice>{feito}</Notice>
-          {cupom.status === 'EMITIDO' && (
+          {cupom.status === 'AGUARDANDO_UTILIZACAO' && (
             <div>
               <ActionButton variant="outline" busy={confirmando} onClick={confirmar}>
                 {confirmando ? 'Confirmando…' : 'Confirmar troca'}

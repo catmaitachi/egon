@@ -21,7 +21,7 @@ import com.egon.model.Aluno;
 import com.egon.model.StatusTransferencia;
 import com.egon.repository.AlunoRepository;
 import com.egon.repository.CarteiraRepository;
-import com.egon.repository.CupomRepository;
+import com.egon.repository.ResgateRepository;
 import com.egon.repository.CursoRepository;
 import com.egon.repository.InstituicaoRepository;
 import com.egon.repository.TransacaoRepository;
@@ -40,7 +40,7 @@ public class AlunoService {
     private final TransacaoRepository transacoes;
     private final CarteiraRepository carteiras;
     private final TransferenciaRepository transferencias;
-    private final CupomRepository cupons;
+    private final ResgateRepository cupons;
     private final UsuarioRepository usuarios;
     private final PasswordEncoder senhas;
 
@@ -122,7 +122,9 @@ public class AlunoService {
         Stream<Movimento> repasses = transferencias.findByRemetenteIdOrDestinatarioIdOrderByDataDesc(id, id).stream()
                 .filter(t -> t.getRemetente().getId().equals(id) || t.getStatus() == StatusTransferencia.APROVADA)
                 .map(t -> t.getRemetente().getId().equals(id) ? Movimento.repasseEnviado(t) : Movimento.repasseRecebido(t));
-        Stream<Movimento> resgates = cupons.findByTrocaAlunoIdOrderByTrocaDataDesc(id).stream().map(Movimento::resgate);
+        Stream<Movimento> resgates = cupons.findByTrocaAlunoIdOrderByTrocaDataDesc(id).stream()
+                .flatMap(r -> r.getDataEstorno() == null ? Stream.of(Movimento.resgate(r))
+                        : Stream.of(Movimento.resgate(r), Movimento.estorno(r)));
         return new ExtratoResponse(carteiras.somaPorAluno(aluno.getId()),
                 carteiras.findByAlunoIdOrderByProfessorNomeAsc(aluno.getId()).stream().map(CarteiraResponse::de).toList(),
                 Stream.of(transacoes.findByAlunoIdOrderByDataDesc(id).stream().map(Movimento::recebimento), repasses, resgates)

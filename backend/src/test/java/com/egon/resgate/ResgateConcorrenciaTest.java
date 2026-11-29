@@ -30,7 +30,7 @@ import com.egon.model.Professor;
 import com.egon.model.TipoVantagem;
 import com.egon.repository.AlunoRepository;
 import com.egon.repository.CarteiraRepository;
-import com.egon.repository.CupomRepository;
+import com.egon.repository.ResgateRepository;
 import com.egon.repository.CursoRepository;
 import com.egon.repository.InstituicaoRepository;
 import com.egon.repository.ProfessorRepository;
@@ -40,6 +40,13 @@ import com.egon.repository.TrocaRepository;
 import com.egon.service.AlunoService;
 import com.egon.service.EmpresaService;
 import com.egon.service.ResgateService;
+import com.egon.service.ConfiguracaoSistema;
+import com.egon.service.Configuracoes;
+import com.egon.model.StatusResgate;
+import com.egon.security.ContaLogada;
+import com.egon.security.Perfil;
+import org.springframework.jdbc.core.JdbcTemplate;
+import java.time.Instant;
 import com.egon.service.TransacaoService;
 import com.egon.service.VantagemService;
 
@@ -58,7 +65,9 @@ class ResgateConcorrenciaTest {
     @Autowired CursoRepository cursos;
     @Autowired CarteiraRepository carteiras;
     @Autowired TransacaoRepository transacaoRepository;
-    @Autowired CupomRepository cupons;
+    @Autowired ResgateRepository cupons;
+    @Autowired ConfiguracaoSistema configuracao;
+    @Autowired JdbcTemplate jdbc;
     @Autowired TrocaDebitoRepository debitos;
     @Autowired TrocaRepository trocas;
 
@@ -149,6 +158,59 @@ class ResgateConcorrenciaTest {
                 () -> resgates.confirmar(livraria, codigo)));
 
         assertThat(resultados).containsExactlyInAnyOrder("OK", "CUPOM_USADO");
+    }
+
+    @Test
+    @DisplayName("cancelar e confirmar o mesmo cupom ao mesmo tempo: só um vale, o outro é TRANSICAO_INVALIDA")
+    void cancelarEConfirmarJuntos() throws Exception {
+        String codigo = resgates.resgatar(ana, livro).codigo();
+        ContaLogada dona = new ContaLogada(ana, Perfil.ALUNO, "Ana Souza", "ana", "x");
+
+        List<String> resultados = simultaneos(List.of(() -> resgates.confirmar(livraria, codigo),
+                () -> resgates.cancelar(dona, codigo)));
+
+        assertThat(resultados).containsExactlyInAnyOrder("OK", "TRANSICAO_INVALIDA");
+        StatusResgate fim = cupons.findById(codigo).orElseThrow().getStatus();
+        assertThat(carteiras.somaPorAluno(ana)).isEqualTo(fim == StatusResgate.CANCELADO ? 160 : 60);
+    }
+
+    /** Validade no passado, gravada e commitada. */
+    private void vencer(String codigo) {
+        jdbc.update("update resgate set validade = ? where codigo = ?", java.sql.Timestamp.from(Instant.now().minusSeconds(60)),
+                codigo);
+    }
+
+    @Test
+    @DisplayName("confirmação tardia fora de transação de teste: a resposta é expirado e o EXPIRADO com estorno fica gravado")
+    void confirmacaoTardiaExpira() {
+        String codigo = resgates.resgatar(ana, livro).codigo();
+        vencer(codigo);
+
+        assertThat(resgates.confirmar(livraria, codigo).expirouAgora()).isTrue();
+
+        assertThat(cupons.findById(codigo).orElseThrow().getStatus()).isEqualTo(StatusResgate.EXPIRADO);
+        assertThat(carteiras.somaPorAluno(ana)).isEqualTo(160);
+    }
+
+    @Test
+    @DisplayName("com estornarAoExpirar desligado, o resgate expira e os Egos continuam gastos")
+    void expiraSemEstorno() {
+        Configuracoes antes = configuracao.consultar();
+        configuracao.atualizar(new Configuracoes(antes.cotaSemestral(), antes.validadeCupomDias(),
+                antes.percentualMaximoBeneficios(), false, antes.datasComemorativas(), antes.regrasPadrao()));
+        try {
+            String codigo = resgates.resgatar(ana, livro).codigo();
+            vencer(codigo);
+
+            resgates.expirarVencidos();
+
+            var resgate = cupons.findById(codigo).orElseThrow();
+            assertThat(resgate.getStatus()).isEqualTo(StatusResgate.EXPIRADO);
+            assertThat(resgate.getDataEstorno()).isNull();
+            assertThat(carteiras.somaPorAluno(ana)).isEqualTo(60);
+        } finally {
+            configuracao.atualizar(antes);
+        }
     }
 
 }

@@ -27,7 +27,7 @@ import com.egon.repository.InstituicaoRepository;
 import com.egon.repository.ProfessorRepository;
 import com.egon.repository.TransacaoRepository;
 import com.egon.repository.TransferenciaRepository;
-import com.egon.repository.TrocaRepository;
+import com.egon.repository.ResgateRepository;
 import com.egon.repository.VantagemRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -50,13 +50,13 @@ public class ResumoService {
     private final CursoRepository cursos;
     private final EmpresaRepository empresas;
     private final VantagemRepository vantagens;
-    private final TrocaRepository trocas;
+    private final ResgateRepository resgates;
     private final Clock relogio;
 
     @Transactional(readOnly = true)
     public ResumoResponse resumo() {
         Egos egos = new Egos(cotas.somaEmitida(), professores.somaSaldos(), carteiras.somaTotal(),
-                transferencias.somaPendente(), trocas.somaResgatada());
+                transferencias.somaPendente(), resgates.somaResgatada());
         Contagens contagens = new Contagens(instituicoes.count(), cursos.count(), alunos.count(), professores.count(),
                 empresas.count(), vantagens.count());
         return new ResumoResponse(egos, enviosPorMes(), porInstituicao(), contagens);
