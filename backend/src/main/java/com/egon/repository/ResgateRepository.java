@@ -34,8 +34,8 @@ public interface ResgateRepository extends JpaRepository<Resgate, String> {
     @Query("select r.codigo from Resgate r where r.status = com.egon.model.StatusResgate.AGUARDANDO_UTILIZACAO and r.validade < :agora")
     List<String> codigosVencidos(Instant agora);
 
-    /** Egos gastos em resgates: os estornados voltaram para as carteiras e não contam. */
-    @Query("select coalesce(sum(r.troca.valor), 0) from Resgate r where r.dataEstorno is null")
+    /** Egos gastos em resgates: os estornados voltaram para as carteiras e não contam; o cashback volta e sai da conta. */
+    @Query("select coalesce(sum(r.troca.valor - r.cashback), 0) from Resgate r where r.dataEstorno is null")
     long somaResgatada();
 
 }

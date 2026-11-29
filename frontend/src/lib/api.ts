@@ -116,7 +116,7 @@ export type StatusTransferencia = 'PENDENTE' | 'APROVADA' | 'RECUSADA' | 'CANCEL
 
 // O valor é sempre positivo: o sinal vem do tipo. Repasses trazem status e a origem (o professor dos Egos).
 export type Movimento = {
-  tipo: 'RECEBIMENTO' | 'ENVIO' | 'COTA' | 'TRANSFERENCIA_ENVIADA' | 'TRANSFERENCIA_RECEBIDA' | 'RESGATE' | 'ESTORNO'
+  tipo: 'RECEBIMENTO' | 'ENVIO' | 'COTA' | 'TRANSFERENCIA_ENVIADA' | 'TRANSFERENCIA_RECEBIDA' | 'RESGATE' | 'ESTORNO' | 'CASHBACK'
   id: string
   data: string
   valor: number
@@ -160,11 +160,15 @@ export type Vantagem = {
   fotoUrl: string
   // Quantos alunos já têm saldo para ela (só a contagem).
   alunosComSaldo: number
+  beneficios: Beneficio[]
 }
-export type VantagemCatalogo = Omit<Vantagem, 'alunosComSaldo'> & { empresa: Pessoa }
-export type VantagemDados = { nome: string; descricao: string; custo: string; tipo: TipoVantagem | ''; foto: File | null }
+// 2.5: benefícios que a empresa acrescenta à vantagem. `valor` é % (desconto, bônus) ou Egos (cashback).
+export type TipoBeneficio = 'DESCONTO_CATEGORIA' | 'ENTREGA_GRATUITA' | 'CASHBACK' | 'BONUS_DATA_COMEMORATIVA'
+export type Beneficio = { tipo: TipoBeneficio; valor: number | null; categoria: string | null }
+// No catálogo: `custo` é o cadastrado e `custoEfetivo` o de hoje; os benefícios já vêm como frases.
+export type VantagemCatalogo = Omit<Vantagem, 'alunosComSaldo' | 'beneficios'> & { empresa: Pessoa; custoEfetivo: number; beneficios: string[] }
+export type VantagemDados = { nome: string; descricao: string; custo: string; tipo: TipoVantagem | ''; foto: File | null; beneficios: Beneficio[] }
 
-// HU09/HU10: o cupom de um resgate. EMITIDO espera a empresa conferir; USADO já foi trocado.
 // 2.3: o resgate passa por cinco estados; o aluno e a empresa veem do aguardando em diante.
 export type StatusResgate = 'SOLICITADO' | 'AGUARDANDO_UTILIZACAO' | 'CONFIRMADO' | 'CANCELADO' | 'EXPIRADO'
 
@@ -271,6 +275,12 @@ const formVantagem = (method: string, d: VantagemDados): RequestInit => {
   form.set('custo', d.custo)
   form.set('tipo', d.tipo)
   if (d.foto) form.set('foto', d.foto)
+  // A lista vai inteira, na ordem: sem nenhum item, a edição apaga os benefícios de antes.
+  d.beneficios.forEach((b, i) => {
+    form.set(`beneficios[${i}].tipo`, b.tipo)
+    if (b.valor !== null) form.set(`beneficios[${i}].valor`, String(b.valor))
+    if (b.categoria) form.set(`beneficios[${i}].categoria`, b.categoria)
+  })
   return { method, body: form }
 }
 

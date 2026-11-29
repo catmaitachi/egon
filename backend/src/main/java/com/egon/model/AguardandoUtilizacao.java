@@ -14,6 +14,7 @@ final class AguardandoUtilizacao implements EstadoResgate {
             return false;
         }
         resgate.confirmado(ctx.agora());
+        ctx.oferta().aoConfirmarUso(ctx, resgate);
         return true;
     }
 

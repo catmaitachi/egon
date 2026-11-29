@@ -6,6 +6,8 @@ import { FormActions } from '../../forms/parts'
 import type { Erros } from '../../forms/regras'
 import { useCampos } from '../../forms/useCampos'
 import { nomeDoTipo } from '../textos'
+import { Beneficios } from './Beneficios'
+import { novoItem, type ItemBeneficio } from './itemBeneficio'
 
 const FOTO_MAX = 2 * 1024 * 1024
 const FOTO_TIPOS = ['image/jpeg', 'image/png', 'image/webp']
@@ -36,12 +38,16 @@ type Props = {
   onCancel?: () => void
 }
 
-// HU08: nome, descrição, tipo, custo em Egos e foto.
+// HU08: nome, descrição, tipo, custo em Egos e foto; 2.5: os benefícios adicionais.
 export function VantagemForm({ vantagem, label, busyLabel, onSubmit, onCancel }: Props) {
   const edicao = vantagem !== undefined
   const [foto, setFoto] = useState<File | null>(null)
   const [erroFoto, setErroFoto] = useState<string | undefined>()
   const [previa, setPrevia] = useState<string | null>(null)
+  const [beneficios, setBeneficios] = useState<ItemBeneficio[]>(() =>
+    (vantagem?.beneficios ?? []).map((b) => novoItem(b.tipo, b.valor?.toString() ?? '', b.categoria ?? '')),
+  )
+  const [erroBeneficios, setErroBeneficios] = useState<string | undefined>()
   const fotoId = useId()
   const { formRef, sending, alert, campo, enviar } = useCampos({
     nome: vantagem?.nome ?? '',
@@ -71,10 +77,20 @@ export function VantagemForm({ vantagem, label, busyLabel, onSubmit, onCancel }:
     },
     async (v) => {
       try {
-        await onSubmit({ ...v, tipo: v.tipo as TipoVantagem, foto })
+        setErroBeneficios(undefined)
+        await onSubmit({
+          ...v,
+          tipo: v.tipo as TipoVantagem,
+          foto,
+          beneficios: beneficios.map((b) => ({ tipo: b.tipo, valor: b.valor.trim() === '' ? null : Number(b.valor), categoria: b.categoria.trim() || null })),
+        })
       } catch (e) {
-        // O erro da foto vem da API num campo que não está no useCampos (é um arquivo).
-        if (e instanceof Error && 'campos' in e) setErroFoto((e as { campos: Erros }).campos.foto)
+        // Foto e benefícios vêm da API em campos que não estão no useCampos.
+        if (e instanceof Error && 'campos' in e) {
+          const campos = (e as { campos: Erros }).campos
+          setErroFoto(campos.foto)
+          setErroBeneficios(campos.beneficios)
+        }
         throw e
       }
     },
@@ -134,6 +150,14 @@ export function VantagemForm({ vantagem, label, busyLabel, onSubmit, onCancel }:
           </p>
         )}
       </div>
+      <Beneficios
+        itens={beneficios}
+        erro={erroBeneficios}
+        onChange={(itens) => {
+          setBeneficios(itens)
+          setErroBeneficios(undefined)
+        }}
+      />
       <FormActions alert={alert} sending={sending} label={label} busyLabel={busyLabel} onCancel={onCancel} />
     </form>
   )

@@ -206,9 +206,9 @@ type CatalogoProps = {
 
 // HU09: as vantagens que cabem no saldo agora, das mais baratas às mais caras, prontas para resgatar.
 function Catalogo({ catalogo, saldo, onResgatar }: CatalogoProps) {
-  const cabem = catalogo.data && saldo !== null ? catalogo.data.filter((v) => v.custo <= saldo) : null
+  const cabem = catalogo.data && saldo !== null ? catalogo.data.filter((v) => v.custoEfetivo <= saldo) : null
   const faltam = catalogo.data && saldo !== null ? catalogo.data.length - (cabem?.length ?? 0) : 0
-  const maisBarata = catalogo.data?.[0]
+  const maisBarata = catalogo.data?.length ? Math.min(...catalogo.data.map((v) => v.custoEfetivo)) : 0
   return (
     <>
       <ListState
@@ -218,24 +218,41 @@ function Catalogo({ catalogo, saldo, onResgatar }: CatalogoProps) {
         empty={{
           text: !catalogo.data?.length
             ? 'As empresas parceiras ainda não publicaram vantagens.'
-            : `Nenhuma vantagem cabe no seu saldo ainda. A mais barata custa ${coins(maisBarata!.custo)}.`,
+            : `Nenhuma vantagem cabe no seu saldo ainda. A mais barata custa ${coins(maisBarata)}.`,
         }}
         error={catalogo.error?.message}
         onRetry={catalogo.reload}
       >
         {(v) => (
-          <div className={`${rowClass} flex items-center gap-4`}>
+          <div className={`${rowClass} flex flex-wrap items-center gap-x-4 gap-y-2`}>
             <img src={fotoUrl(v)} alt="" loading="lazy" className="size-16 shrink-0 rounded-[20px] object-cover ring-1 ring-line" />
             <div className="min-w-0 flex-1">
               <p className="font-medium break-words">{v.nome}</p>
               <p className="text-sm text-ink-soft">{v.empresa.nome}</p>
             </div>
             <div className="flex flex-col items-end gap-2 @md:flex-row @md:items-center @md:gap-4">
-              <Preco valor={v.custo} />
+              <span className="flex items-center gap-2">
+                {v.custoEfetivo < v.custo && (
+                  <span className="text-sm text-ink-soft tabular-nums line-through">
+                    <span className="sr-only">De </span>
+                    {coins(v.custo)}
+                  </span>
+                )}
+                <Preco valor={v.custoEfetivo} />
+              </span>
               <ActionButton variant="outline" onClick={() => onResgatar(v)}>
                 Resgatar
               </ActionButton>
             </div>
+            {v.beneficios.length > 0 && (
+              <ul aria-label="Benefícios" className="flex basis-full flex-wrap gap-1.5 pl-20">
+                {v.beneficios.map((x) => (
+                  <li key={x} className="rounded-full px-2.5 py-0.5 text-xs whitespace-nowrap text-ink-soft ring-1 ring-line">
+                    {x}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
       </ListState>

@@ -3,6 +3,7 @@ import {
   ArrowCounterClockwiseIcon,
   ArrowDownLeftIcon,
   ArrowsLeftRightIcon,
+  CoinsIcon,
   ArrowUpRightIcon,
   CalendarCheckIcon,
   TicketIcon,
@@ -28,6 +29,7 @@ const tipos: Record<Movimento['tipo'], { icon: Icon; entrada: boolean }> = {
   TRANSFERENCIA_RECEBIDA: { icon: ArrowsLeftRightIcon, entrada: true },
   RESGATE: { icon: TicketIcon, entrada: false },
   ESTORNO: { icon: ArrowCounterClockwiseIcon, entrada: true },
+  CASHBACK: { icon: CoinsIcon, entrada: true },
 }
 
 function quem(m: Movimento) {
@@ -46,6 +48,8 @@ function quem(m: Movimento) {
       return `${m.motivo ?? ''}, na ${m.pessoa?.nome ?? ''}`
     case 'ESTORNO':
       return `Devolução de ${m.motivo ?? ''}, na ${m.pessoa?.nome ?? ''}`
+    case 'CASHBACK':
+      return `De volta de ${m.motivo ?? ''}, na ${m.pessoa?.nome ?? ''}`
   }
 }
 

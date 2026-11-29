@@ -84,7 +84,7 @@ export function ConfirmarResgate({ aluno, vantagem, onCancel, onResgatado }: Con
       open={vantagem !== null}
       onClose={onCancel}
       title="Resgatar vantagem"
-      description={vantagem && `${vantagem.nome}, na ${vantagem.empresa.nome}, por ${coins(vantagem.custo)}. Os ${coinName(2)} saem do seu saldo na hora e você recebe um cupom.`}
+      description={vantagem && `${vantagem.nome}, na ${vantagem.empresa.nome}, por ${coins(vantagem.custoEfetivo)}. Os ${coinName(2)} saem do seu saldo na hora e você recebe um cupom.`}
       narrow
     >
       {vantagem && <Acoes aluno={aluno} vantagem={vantagem} onCancel={onCancel} onResgatado={onResgatado} />}

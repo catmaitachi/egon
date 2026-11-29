@@ -18,6 +18,7 @@ import com.egon.exception.ApiException;
 import com.egon.model.Aluno;
 import com.egon.model.Carteira;
 import com.egon.model.ContextoUso;
+import com.egon.model.OfertaVantagem;
 import com.egon.model.Resgate;
 import com.egon.model.StatusResgate;
 import com.egon.model.Troca;
@@ -58,6 +59,7 @@ public class ResgateService {
     private final ResgateRepository cupons;
     private final ConfiguracaoSistema configuracao;
     private final MovimentoDeEgos carteirasDoResgate;
+    private final MontadorDeOferta montador;
     private final Clock relogio;
     private final ApplicationEventPublisher eventos;
 
@@ -65,6 +67,9 @@ public class ResgateService {
     public CupomResponse resgatar(UUID idAluno, UUID idVantagem) {
         Vantagem vantagem = vantagens.findById(idVantagem).orElseThrow(ApiException::vantagemNaoEncontrada);
         Aluno aluno = alunos.findById(idAluno).orElseThrow(ApiException::alunoNaoEncontrado);
+        // 2.5: cobra o custo de hoje, com os benefícios; o valor cobrado fica gravado na troca.
+        OfertaVantagem oferta = montador.montar(vantagem);
+        int custo = oferta.custo(montador.hoje());
 
         List<Carteira> doAluno = new ArrayList<>();
         for (UUID professor : carteiras.professoresDoAluno(idAluno).stream().sorted().toList()) {
@@ -72,12 +77,12 @@ public class ResgateService {
             doAluno.add(carteiras.findBloqueadaByAlunoIdAndProfessorId(idAluno, professor).orElseThrow());
         }
         int total = doAluno.stream().mapToInt(Carteira::getSaldo).sum();
-        if (total < vantagem.getCusto()) {
+        if (total < custo) {
             throw ApiException.saldoParaResgate(total);
         }
 
-        Troca troca = trocas.save(new Troca(agora(), vantagem.getCusto(), aluno, vantagem));
-        int falta = vantagem.getCusto();
+        Troca troca = trocas.save(new Troca(agora(), custo, aluno, vantagem));
+        int falta = custo;
         doAluno.sort(Comparator.comparingInt(Carteira::getSaldo).reversed()
                 .thenComparing(c -> c.getProfessor().getNome()));
         for (Carteira carteira : doAluno) {
@@ -98,10 +103,10 @@ public class ResgateService {
             codigo = CodigoCupom.novo();
         } while (cupons.existsById(codigo));
         Resgate resgate = new Resgate(troca);
-        resgate.gerarCupom(codigo, contexto());
+        resgate.gerarCupom(codigo, contexto(oferta));
         CupomResponse resposta = CupomResponse.de(cupons.save(resgate));
         eventos.publishEvent(new CupomNotificado("EMITIDO", resposta, List.of(
-                new Aviso(Perfil.ALUNO, idAluno, total - vantagem.getCusto()),
+                new Aviso(Perfil.ALUNO, idAluno, total - custo),
                 new Aviso(Perfil.EMPRESA, vantagem.getEmpresa().getId(), 0))));
         return resposta;
     }
@@ -131,7 +136,7 @@ public class ResgateService {
         Resgate resgate = cupons.findBloqueadoByCodigo(codigo(digitado))
                 .filter(c -> c.getTroca().getVantagem().getEmpresa().getId().equals(empresa))
                 .orElseThrow(ApiException::cupomNaoEncontrado);
-        boolean confirmado = resgate.confirmar(contexto());
+        boolean confirmado = resgate.confirmar(contexto(resgate));
         CupomResponse resposta = avisar(resgate, confirmado ? "USADO" : "EXPIRADO");
         return new ConfirmacaoResultado(resposta, !confirmado);
     }
@@ -142,7 +147,7 @@ public class ResgateService {
         Resgate resgate = cupons.findBloqueadoByCodigo(codigo(digitado))
                 .filter(c -> quem.getPerfil() == Perfil.ADMIN || c.getTroca().getAluno().getId().equals(quem.getId()))
                 .orElseThrow(ApiException::cupomNaoEncontrado);
-        resgate.cancelar(contexto());
+        resgate.cancelar(contexto(resgate));
         return avisar(resgate, "CANCELADO");
     }
 
@@ -150,12 +155,11 @@ public class ResgateService {
     @Scheduled(cron = "0 10 0 * * *", zone = "America/Sao_Paulo")
     @Transactional
     public void expirarVencidos() {
-        ContextoUso ctx = contexto();
-        for (String codigo : cupons.codigosVencidos(ctx.agora())) {
+        for (String codigo : cupons.codigosVencidos(agora())) {
             Resgate resgate = cupons.findBloqueadoByCodigo(codigo).orElseThrow();
             // Entre a lista e a trava alguém pode ter confirmado ou cancelado.
             if (resgate.getStatus() == StatusResgate.AGUARDANDO_UTILIZACAO) {
-                resgate.expirar(ctx);
+                resgate.expirar(contexto(resgate));
                 avisar(resgate, "EXPIRADO");
             }
         }
@@ -173,8 +177,12 @@ public class ResgateService {
         return resposta;
     }
 
-    private ContextoUso contexto() {
-        return new ContextoUso(agora(), configuracao.consultar(), carteirasDoResgate);
+    private ContextoUso contexto(Resgate resgate) {
+        return contexto(montador.montar(resgate.getTroca().getVantagem()));
+    }
+
+    private ContextoUso contexto(OfertaVantagem oferta) {
+        return new ContextoUso(agora(), configuracao.consultar(), carteirasDoResgate, oferta);
     }
 
     private static String codigo(String digitado) {

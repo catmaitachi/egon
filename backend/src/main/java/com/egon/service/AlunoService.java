@@ -123,8 +123,10 @@ public class AlunoService {
                 .filter(t -> t.getRemetente().getId().equals(id) || t.getStatus() == StatusTransferencia.APROVADA)
                 .map(t -> t.getRemetente().getId().equals(id) ? Movimento.repasseEnviado(t) : Movimento.repasseRecebido(t));
         Stream<Movimento> resgates = cupons.findByTrocaAlunoIdOrderByTrocaDataDesc(id).stream()
-                .flatMap(r -> r.getDataEstorno() == null ? Stream.of(Movimento.resgate(r))
-                        : Stream.of(Movimento.resgate(r), Movimento.estorno(r)));
+                .flatMap(r -> Stream.of(Movimento.resgate(r),
+                        r.getDataEstorno() == null ? null : Movimento.estorno(r),
+                        r.getCashback() == 0 ? null : Movimento.cashback(r)))
+                .filter(java.util.Objects::nonNull);
         return new ExtratoResponse(carteiras.somaPorAluno(aluno.getId()),
                 carteiras.findByAlunoIdOrderByProfessorNomeAsc(aluno.getId()).stream().map(CarteiraResponse::de).toList(),
                 Stream.of(transacoes.findByAlunoIdOrderByDataDesc(id).stream().map(Movimento::recebimento), repasses, resgates)

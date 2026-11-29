@@ -39,4 +39,21 @@ class MovimentoDeEgos implements CarteirasDoResgate {
                 });
     }
 
+    /** Para a carteira do professor que mais contribuiu no pagamento (no empate, o de menor id). */
+    @Override
+    public void devolver(Resgate resgate, int egos) {
+        int valor = Math.min(egos, resgate.getTroca().getValor() - 1 - resgate.getCashback());
+        if (valor <= 0) {
+            return;
+        }
+        UUID aluno = resgate.getTroca().getAluno().getId();
+        UUID professor = debitos.findByTrocaId(resgate.getTroca().getId()).stream()
+                .max(Comparator.comparingInt(TrocaDebito::getValor)
+                        .thenComparing((TrocaDebito d) -> d.getProfessor().getId(), Comparator.reverseOrder()))
+                .orElseThrow().getProfessor().getId();
+        professores.findBloqueadoById(professor).orElseThrow();
+        carteiras.findBloqueadaByAlunoIdAndProfessorId(aluno, professor).orElseThrow().creditar(valor);
+        resgate.somarCashback(valor);
+    }
+
 }

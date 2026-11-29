@@ -1,10 +1,18 @@
 import { coins } from '../content'
-import type { Cupom, Regras, StatusTransferencia, TipoVantagem } from '../lib/api'
+import type { Cupom, Regras, StatusTransferencia, TipoBeneficio, TipoVantagem } from '../lib/api'
 import { dataHora } from '../lib/format'
 
 // Textos dos painéis que mais de uma tela usa.
 
 export const nomeDoTipo: Record<TipoVantagem, string> = { DESCONTO: 'Desconto', PRODUTO: 'Produto', SERVICO: 'Serviço' }
+
+// 2.5: o nome de cada benefício no formulário da empresa, e o que o valor dele mede.
+export const nomeDoBeneficio: Record<TipoBeneficio, { nome: string; valor: 'percentual' | 'egos' | null }> = {
+  DESCONTO_CATEGORIA: { nome: 'Desconto numa categoria', valor: 'percentual' },
+  ENTREGA_GRATUITA: { nome: 'Entrega grátis', valor: null },
+  CASHBACK: { nome: 'Egos de volta', valor: 'egos' },
+  BONUS_DATA_COMEMORATIVA: { nome: 'Bônus em data comemorativa', valor: 'percentual' },
+}
 
 export const nomeDoStatus: Record<StatusTransferencia, string> = {
   PENDENTE: 'Esperando aprovação',

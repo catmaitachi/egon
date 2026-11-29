@@ -213,6 +213,14 @@ public class ApiException extends RuntimeException {
                 "Nenhum cupom com este código nas suas vantagens. Confira o código.");
     }
 
+    public static ApiException limiteBeneficios(String mensagem) {
+        return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "LIMITE_BENEFICIOS", "beneficios", mensagem);
+    }
+
+    public static ApiException beneficioInvalido(String mensagem) {
+        return new ApiException(HttpStatus.BAD_REQUEST, "DADOS_INVALIDOS", "beneficios", mensagem);
+    }
+
     public static ApiException transicaoInvalida() {
         return new ApiException(HttpStatus.CONFLICT, "TRANSICAO_INVALIDA", null,
                 "Este cupom não pode mais passar por esta operação.");

@@ -2,6 +2,8 @@ package com.egon.model;
 
 import java.time.Instant;
 
+import org.hibernate.annotations.ColumnDefault;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -45,6 +47,11 @@ public class Resgate {
     /** Quando os Egos voltaram às carteiras (cancelado, ou expirado com estorno); nulo se não voltaram. */
     private Instant dataEstorno;
 
+    /** Egos devolvidos pelo cashback na confirmação (2.5); descontados do que foi gasto. */
+    @Column(nullable = false)
+    @ColumnDefault("0")
+    private int cashback;
+
     public Resgate(Troca troca) {
         this.troca = troca;
         this.status = StatusResgate.SOLICITADO;
@@ -64,6 +71,11 @@ public class Resgate {
 
     public void expirar(ContextoUso ctx) {
         status.estado().expirar(this, ctx);
+    }
+
+    /** Quem credita o cashback anota aqui o total devolvido. */
+    public void somarCashback(int egos) {
+        this.cashback += egos;
     }
 
     void emitir(String codigo, Instant validade) {

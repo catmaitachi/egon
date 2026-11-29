@@ -63,6 +63,14 @@ public record Movimento(
                 cupom.getCodigo());
     }
 
+    /** Cashback na confirmação (2.5): parte do que foi pago volta, como entrada. */
+    public static Movimento cashback(Resgate cupom) {
+        Troca troca = cupom.getTroca();
+        return new Movimento("CASHBACK", "cashback-" + troca.getId(), cupom.getDataUso(), cupom.getCashback(),
+                troca.getVantagem().getNome(), PessoaResponse.de(troca.getVantagem().getEmpresa()), null, null, null,
+                cupom.getCodigo());
+    }
+
     /** Resgate cancelado, ou expirado com estorno (2.3): o valor volta, como entrada. */
     public static Movimento estorno(Resgate cupom) {
         Troca troca = cupom.getTroca();
