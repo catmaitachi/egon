@@ -1,12 +1,12 @@
 # Diagrama de Estados — OfertaVantagem (2.5)
 
-Versão: Sprint 4 (Lab05S01). Transcrito de `Diagramas de Estados.drawio`, página "2.5 - OfertaVantagem".
+Sprint 4 (Lab05S01) · página "2.5 - OfertaVantagem" de `Diagramas de Estados.drawio`.
 
 ```mermaid
 ---
 title: stm OfertaVantagem
 ---
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#161415','primaryTextColor':'#fbf9fa','primaryBorderColor':'#6a4cff','secondaryColor':'#3f25c9','tertiaryColor':'#161415','lineColor':'#6a4cff','textColor':'#6a4cff','stateLabelColor':'#fbf9fa','transitionLabelColor':'#6a4cff','stateBkg':'#161415','compositeBackground':'transparent','compositeTitleBackground':'#161415','altBackground':'#161415','edgeLabelBackground':'#161415','noteBkgColor':'#3f25c9','noteTextColor':'#fbf9fa','noteBorderColor':'#6a4cff','specialStateColor':'#6a4cff','innerEndBackground':'#6a4cff'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#161415', 'primaryTextColor': '#fbf9fa', 'primaryBorderColor': '#6a4cff', 'secondaryColor': '#3f25c9', 'tertiaryColor': '#161415', 'lineColor': '#6a4cff', 'textColor': '#6a4cff', 'edgeLabelBackground': '#161415', 'clusterBkg': 'transparent', 'clusterBorder': '#6a4cff', 'titleColor': '#6a4cff', 'noteBkgColor': '#3f25c9', 'noteTextColor': '#fbf9fa', 'noteBorderColor': '#6a4cff', 'stateLabelColor': '#fbf9fa', 'transitionLabelColor': '#6a4cff', 'stateBkg': '#161415', 'compositeBackground': 'transparent', 'compositeTitleBackground': '#161415', 'altBackground': '#161415', 'specialStateColor': '#6a4cff', 'innerEndBackground': '#6a4cff'}, 'themeCSS': '.transition{stroke-width:1.75px}.edgeLabel p{padding:2px 6px}', 'state': {'nodeSpacing': 60, 'rankSpacing': 70, 'padding': 14}, 'flowchart': {'curve': 'linear'}}}%%
 stateDiagram-v2
   state "Simples" as Simples
   Simples : oferta = VantagemBase

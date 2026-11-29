@@ -1,9 +1,9 @@
 # Diagrama de Classes
 
-Versão: Sprint 4 (Lab05S02). Parte do [diagrama da Sprint 3](../Sprint%203/Diagrama%20de%20Classes.md) e acrescenta os padrões GoF escolhidos no Lab05S01 ([Padroes de Projeto.md](Padroes%20de%20Projeto.md)): **Singleton** (2.1), **State** (2.3) e **Decorator** (2.5). Classes novas em roxo; controllers e services que já existem e passam a usar os padrões, em contorno roxo (assinaturas como estão no código hoje; as novas, como a spec define). Controllers e services sem relação com os padrões ficam de fora.
+Sprint 4 (Lab05S02) · o [diagrama da Sprint 3](../Sprint%203/Diagrama%20de%20Classes.md) com os [padrões GoF](Padroes%20de%20Projeto.md). Roxo: classe nova. Contorno roxo: já existia e passa a usar um padrão.
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#161415','primaryTextColor':'#fbf9fa','primaryBorderColor':'#6a4cff','secondaryColor':'#3f25c9','tertiaryColor':'#161415','lineColor':'#6a4cff','textColor':'#6a4cff','classText':'#fbf9fa','edgeLabelBackground':'#161415','clusterBkg':'transparent','clusterBorder':'#6a4cff','titleColor':'#6a4cff','noteBkgColor':'#3f25c9','noteTextColor':'#fbf9fa','noteBorderColor':'#6a4cff'},'themeCSS':'.edgeTerminals text,.edgeTerminals span{fill:#6a4cff!important;color:#6a4cff!important}'}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#161415', 'primaryTextColor': '#fbf9fa', 'primaryBorderColor': '#6a4cff', 'secondaryColor': '#3f25c9', 'tertiaryColor': '#161415', 'lineColor': '#6a4cff', 'textColor': '#6a4cff', 'edgeLabelBackground': '#161415', 'clusterBkg': 'transparent', 'clusterBorder': '#6a4cff', 'titleColor': '#6a4cff', 'noteBkgColor': '#3f25c9', 'noteTextColor': '#fbf9fa', 'noteBorderColor': '#6a4cff', 'classText': '#fbf9fa'}, 'themeCSS': '.relation{stroke-width:1.75px}.edgeTerminals text,.edgeTerminals span{fill:#6a4cff!important;color:#6a4cff!important;font-size:13px!important;font-weight:600;line-height:1.1!important}.edgeTerminals foreignObject{overflow:visible}.edgeLabel p{padding:2px 6px}', 'class': {'nodeSpacing': 70, 'rankSpacing': 80, 'padding': 14, 'diagramPadding': 16}, 'flowchart': {'curve': 'linear'}}}%%
 classDiagram
   class Usuario {
     <<abstract>>

@@ -1,12 +1,12 @@
 # Diagrama de Casos de Uso
 
-Versão: Sprint 1 (Lab03S01). Transcrito do XML embutido em `Casos de Uso.png`. Atores fora da fronteira do sistema (sem nome no original); casos de uso dentro. A seta "generalização" liga o ator específico ao geral.
+Sprint 1 · transcrito de `Casos de Uso.png`.
 
 ```mermaid
 ---
 title: uc
 ---
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#161415','primaryTextColor':'#fbf9fa','primaryBorderColor':'#6a4cff','secondaryColor':'#3f25c9','tertiaryColor':'#161415','lineColor':'#6a4cff','textColor':'#6a4cff','edgeLabelBackground':'#161415','clusterBkg':'transparent','clusterBorder':'#6a4cff','titleColor':'#6a4cff'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#161415', 'primaryTextColor': '#fbf9fa', 'primaryBorderColor': '#6a4cff', 'secondaryColor': '#3f25c9', 'tertiaryColor': '#161415', 'lineColor': '#6a4cff', 'textColor': '#6a4cff', 'edgeLabelBackground': '#161415', 'clusterBkg': 'transparent', 'clusterBorder': '#6a4cff', 'titleColor': '#6a4cff', 'noteBkgColor': '#3f25c9', 'noteTextColor': '#fbf9fa', 'noteBorderColor': '#6a4cff'}, 'themeCSS': '.flowchart-link{stroke-width:1.75px}.cluster rect{rx:6px;ry:6px}.edgeLabel p{padding:2px 6px}', 'flowchart': {'curve': 'linear', 'nodeSpacing': 60, 'rankSpacing': 70, 'padding': 14, 'diagramPadding': 16}}}%%
 flowchart LR
   Pessoa["«actor»<br/>Pessoa"]
   Usuario["«actor»<br/>Usuário"]

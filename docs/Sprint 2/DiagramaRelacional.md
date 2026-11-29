@@ -1,9 +1,9 @@
 # Diagrama Relacional
 
-Versão: Sprint 2 (Lab03S02). Transcrito do XML embutido em `DiagramaRelacional.png`. Tabelas, tipos e chaves; chaves fora de PK/FK/UK vão como comentário.
+Sprint 2 · transcrito de `DiagramaRelacional.png`.
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#161415','primaryTextColor':'#fbf9fa','primaryBorderColor':'#6a4cff','secondaryColor':'#3f25c9','tertiaryColor':'#161415','lineColor':'#6a4cff','textColor':'#6a4cff','rowOdd':'#161415','rowEven':'#0b0a0b','relationLabelBackground':'#161415','relationLabelColor':'#fbf9fa'},'themeCSS':'.labelBkg{background-color:#161415!important}'}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#161415', 'primaryTextColor': '#fbf9fa', 'primaryBorderColor': '#6a4cff', 'secondaryColor': '#3f25c9', 'tertiaryColor': '#161415', 'lineColor': '#6a4cff', 'textColor': '#6a4cff', 'edgeLabelBackground': '#161415', 'clusterBkg': 'transparent', 'clusterBorder': '#6a4cff', 'titleColor': '#6a4cff', 'noteBkgColor': '#3f25c9', 'noteTextColor': '#fbf9fa', 'noteBorderColor': '#6a4cff', 'rowOdd': '#161415', 'rowEven': '#0b0a0b', 'relationLabelBackground': '#161415', 'relationLabelColor': '#fbf9fa'}, 'themeCSS': '.labelBkg{background-color:#161415!important}.relationshipLine{stroke-width:1.75px}', 'er': {'nodeSpacing': 70, 'rankSpacing': 80, 'entityPadding': 14, 'diagramPadding': 16}, 'flowchart': {'curve': 'linear'}}}%%
 erDiagram
   PROFESSOR_CURSO["PROFESSOR_CURSO"] {
     CHAR(11) cpf_professor PK, FK
@@ -105,7 +105,7 @@ erDiagram
   PROFESSOR ||--o{ COTA_SEMESTRAL : ""
 ```
 
-Grupos e notas do diagrama original (o erDiagram não tem notas nem agrupamento):
+Grupos e notas do original:
 
 - Legenda
 - Acadêmico

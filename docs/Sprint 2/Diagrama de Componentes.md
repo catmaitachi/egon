@@ -1,9 +1,9 @@
 # Diagrama de Componentes
 
-Versão: Sprint 2 (Lab03S02). Transcrito do XML embutido em `Diagrama de Componentes.png`. Grupos = camadas; círculos = interfaces; setas tracejadas = dependência.
+Sprint 2 · transcrito de `Diagrama de Componentes.png`.
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#161415','primaryTextColor':'#fbf9fa','primaryBorderColor':'#6a4cff','secondaryColor':'#3f25c9','tertiaryColor':'#161415','lineColor':'#6a4cff','textColor':'#6a4cff','edgeLabelBackground':'#161415','clusterBkg':'transparent','clusterBorder':'#6a4cff','titleColor':'#6a4cff'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#161415', 'primaryTextColor': '#fbf9fa', 'primaryBorderColor': '#6a4cff', 'secondaryColor': '#3f25c9', 'tertiaryColor': '#161415', 'lineColor': '#6a4cff', 'textColor': '#6a4cff', 'edgeLabelBackground': '#161415', 'clusterBkg': 'transparent', 'clusterBorder': '#6a4cff', 'titleColor': '#6a4cff', 'noteBkgColor': '#3f25c9', 'noteTextColor': '#fbf9fa', 'noteBorderColor': '#6a4cff'}, 'themeCSS': '.flowchart-link{stroke-width:1.75px}.cluster rect{rx:6px;ry:6px}.edgeLabel p{padding:2px 6px}', 'flowchart': {'curve': 'linear', 'nodeSpacing': 60, 'rankSpacing': 70, 'padding': 14, 'diagramPadding': 16}}}%%
 flowchart LR
   subgraph n_c1["Front-end (Cliente Web)"]
     n_c6["Tela de Login"]

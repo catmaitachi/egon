@@ -1,12 +1,12 @@
 # Diagrama de Atividades — Ciclo de vida do resgate (2.3)
 
-Versão: Sprint 4 (Lab05S01). Transcrito de `Diagramas de Atividades.drawio`, página "2.3 - Ciclo do resgate". Cada raia é um grupo; ● início, ◉ final de atividade, ⊗ final de fluxo, barra = fork.
+Sprint 4 (Lab05S01) · página "2.3 - Ciclo do resgate" de `Diagramas de Atividades.drawio`.
 
 ```mermaid
 ---
 title: act Ciclo de vida do resgate
 ---
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#161415','primaryTextColor':'#fbf9fa','primaryBorderColor':'#6a4cff','secondaryColor':'#3f25c9','tertiaryColor':'#161415','lineColor':'#6a4cff','textColor':'#6a4cff','edgeLabelBackground':'#161415','clusterBkg':'transparent','clusterBorder':'#6a4cff','titleColor':'#6a4cff'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#161415', 'primaryTextColor': '#fbf9fa', 'primaryBorderColor': '#6a4cff', 'secondaryColor': '#3f25c9', 'tertiaryColor': '#161415', 'lineColor': '#6a4cff', 'textColor': '#6a4cff', 'edgeLabelBackground': '#161415', 'clusterBkg': 'transparent', 'clusterBorder': '#6a4cff', 'titleColor': '#6a4cff', 'noteBkgColor': '#3f25c9', 'noteTextColor': '#fbf9fa', 'noteBorderColor': '#6a4cff'}, 'themeCSS': '.flowchart-link{stroke-width:1.75px}.cluster rect{rx:6px;ry:6px}.edgeLabel p{padding:2px 6px}', 'flowchart': {'curve': 'linear', 'nodeSpacing': 60, 'rankSpacing': 70, 'padding': 14, 'diagramPadding': 16}}}%%
 flowchart TD
   subgraph L1["Aluno"]
     i((" ")):::ini

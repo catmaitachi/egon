@@ -1,12 +1,12 @@
 # Diagrama de Implantação
 
-Versão: Sprint 4 (Lab05S02). Feito a partir do código da `main`: `backend/pom.xml` (Java 21, Spring Boot 4.1, artefato `api-0.0.1-SNAPSHOT`), `application.properties` (H2 em arquivo, pasta de fotos, SMTP opcional), `WebSocketConfig` e `frontend/vite.config.ts` (proxy em `server` e `preview`; o backend não tem CORS).
+Sprint 4 (Lab05S02) · a partir de `pom.xml`, `application.properties` e `vite.config.ts`.
 
 ```mermaid
 ---
 title: Egon — implantação
 ---
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#161415','primaryTextColor':'#fbf9fa','primaryBorderColor':'#6a4cff','secondaryColor':'#3f25c9','tertiaryColor':'#161415','lineColor':'#6a4cff','textColor':'#6a4cff','edgeLabelBackground':'#161415','clusterBkg':'transparent','clusterBorder':'#6a4cff','titleColor':'#6a4cff'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#161415', 'primaryTextColor': '#fbf9fa', 'primaryBorderColor': '#6a4cff', 'secondaryColor': '#3f25c9', 'tertiaryColor': '#161415', 'lineColor': '#6a4cff', 'textColor': '#6a4cff', 'edgeLabelBackground': '#161415', 'clusterBkg': 'transparent', 'clusterBorder': '#6a4cff', 'titleColor': '#6a4cff', 'noteBkgColor': '#3f25c9', 'noteTextColor': '#fbf9fa', 'noteBorderColor': '#6a4cff'}, 'themeCSS': '.flowchart-link{stroke-width:1.75px}.cluster rect{rx:6px;ry:6px}.edgeLabel p{padding:2px 6px}', 'flowchart': {'curve': 'linear', 'nodeSpacing': 60, 'rankSpacing': 70, 'padding': 14, 'diagramPadding': 16}}}%%
 flowchart LR
   subgraph PC["«device» Computador do usuário"]
     subgraph NAV["«executionEnvironment» Navegador"]
