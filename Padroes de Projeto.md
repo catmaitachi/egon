@@ -38,9 +38,10 @@ calcular a validade com 30 dias enquanto a tarefa de expiração usasse 15.
 - **`ParametrosSistema`** (entidade JPA, tabela com **uma única linha**, id fixo): mantém os valores
   salvos entre reinícios. Só o Singleton lê e grava essa tabela.
 - **`ConfiguracaoController`** (`/configuracoes`): `GET` para os perfis autenticados e `PUT` apenas para
-  `Perfil.ADMIN`, seguindo a mesma regra de permissão do `AdminController` em `SegurancaConfig`.
+  `Perfil.ADMIN`, com `@PreAuthorize("hasRole('ADMIN')")`, a mesma regra do `AdminController` (403 `ACESSO_NEGADO`).
 - **Módulos clientes** (`CotaSemestralService`, `ResgateService`, `VantagemService`,
-  `TransferenciaService`): apenas consultam os valores e nunca guardam cópia deles.
+  `ProfessorService`): apenas consultam os valores e nunca guardam cópia deles. O `ProfessorService`
+  aplica `regrasPadrao` ao cadastrar um professor; depois disso, cada professor mantém as suas `RegrasMoeda`.
 
 ### Justificativa da escolha
 
@@ -191,8 +192,8 @@ comemorativas.
   - `EntregaGratuita` → acrescenta o benefício à lista;
   - `CashbackMoedas` → em `aoConfirmarUso`, chama o componente e depois credita X Egos ao aluno;
   - `BonusDataComemorativa` → em `custo(data)`, reduz o custo quando a data é comemorativa.
-- **`MontadorDeOferta`**: lê os benefícios cadastrados para a vantagem (tabela
-  `beneficio_adicional`: vantagem, tipo, parâmetros, ordem) e monta a cadeia de decorators. Respeita os
+- **`MontadorDeOferta`**: lê os benefícios cadastrados para a vantagem (entidade
+  `BeneficioCadastrado`, tabela `beneficio_cadastrado`: vantagem, tipo, valor, categoria, ordem) e monta a cadeia de decorators. Respeita os
   limites de `ConfiguracaoSistema` (2.1), por exemplo o percentual máximo de desconto somado.
 
 ### Justificativa da escolha
@@ -227,9 +228,10 @@ fica sobre a interface de domínio `OfertaVantagem`, e a entidade continua sendo
 
 ## Diagramas
 
-Os arquivos ficam em `docs/Sprint 4/`. Cada pasta tem um `.drawio` com os três diagramas (uma página por
-funcionalidade) e um PNG por diagrama. Cada PNG leva o seu diagrama do draw.io embutido e pode ser aberto
-direto no draw.io para edição.
+Os arquivos ficam em `docs/Sprint 4/`. Cada diagrama é um `.md` com Mermaid, na paleta do site, que o GitHub
+renderiza direto. O `.drawio` de cada pasta (uma página por funcionalidade) e os PNGs ficam como registro da
+versão entregue no Lab05S01. A especificação técnica do Lab05S02 está em
+[Especificacao Tecnica](docs/Sprint%204/Especificacao%20Tecnica.md).
 
 ### Diagramas de Estados
 
@@ -240,9 +242,9 @@ e `when(...)` representam eventos de tempo e de mudança.
 
 | Funcionalidade | Objeto | Diagrama | O que mostra |
 |---|---|---|---|
-| 2.1 | `ConfiguracaoSistema` | [01 - Configuracoes do sistema](docs/Sprint%204/Diagramas%20de%20Estados/01%20-%20Configuracoes%20do%20sistema.png) | Carregando → Vigente na subida, com falha no banco encerrando a aplicação. Uma atualização passa por Validando (recusa com 400) e Gravando (commit troca a referência; rollback mantém os valores). Consultas e a recusa por perfil (403) são transições internas de Vigente. |
-| 2.3 | `Resgate` | [02 - Resgate](docs/Sprint%204/Diagramas%20de%20Estados/02%20-%20Resgate.png) | Os cinco estados do enunciado, com as transições permitidas e as ações de cada uma: débito, geração do cupom, estorno e notificações. Confirmado, Cancelado e Expirado são finais. |
-| 2.5 | `OfertaVantagem` | [03 - Oferta de vantagem](docs/Sprint%204/Diagramas%20de%20Estados/03%20-%20Oferta%20de%20vantagem.png) | Simples (só `VantagemBase`) ⇄ Composta (cadeia de decorators). Composta é um estado composto com os subestados Preço normal ⇄ Bônus ativo, conforme a data comemorativa. Adicionar além do limite é recusado. |
+| 2.1 | `ConfiguracaoSistema` | [01 - Configuracoes do sistema](docs/Sprint%204/Diagramas%20de%20Estados/01%20-%20Configuracoes%20do%20sistema.md) | Carregando → Vigente na subida, com falha no banco encerrando a aplicação. Uma atualização passa por Validando (recusa com 400) e Gravando (commit troca a referência; rollback mantém os valores). Consultas e a recusa por perfil (403) são transições internas de Vigente. |
+| 2.3 | `Resgate` | [02 - Resgate](docs/Sprint%204/Diagramas%20de%20Estados/02%20-%20Resgate.md) | Os cinco estados do enunciado, com as transições permitidas e as ações de cada uma: débito, geração do cupom, estorno e notificações. Confirmado, Cancelado e Expirado são finais. |
+| 2.5 | `OfertaVantagem` | [03 - Oferta de vantagem](docs/Sprint%204/Diagramas%20de%20Estados/03%20-%20Oferta%20de%20vantagem.md) | Simples (só `VantagemBase`) ⇄ Composta (cadeia de decorators). Composta é um estado composto com os subestados Preço normal ⇄ Bônus ativo, conforme a data comemorativa. Adicionar além do limite é recusado. |
 
 ### Diagramas de Atividades
 
@@ -251,6 +253,6 @@ de junção com guardas, fork/join, final de atividade e final de fluxo, além d
 
 | Funcionalidade | Diagrama | Raias | Fluxos alternativos |
 |---|---|---|---|
-| 2.1 | [01 - Atualizar configuracoes](docs/Sprint%204/Diagramas%20de%20Atividades/01%20-%20Atualizar%20configuracoes.png) | Admin, Front-end, `ConfiguracaoController`, `ConfiguracaoSistema`, módulos clientes | Sem permissão (403); valores inválidos (400, volta para a edição); falha ao gravar (rollback). O fork mostra que, após o commit, a tela confirma e os módulos passam a ler os novos valores. |
-| 2.3 | [02 - Ciclo do resgate](docs/Sprint%204/Diagramas%20de%20Atividades/02%20-%20Ciclo%20do%20resgate.png) | Aluno, Sistema, Empresa parceira | Saldo insuficiente; depois de emitido, o que ocorrer primeiro: cancelamento pelo aluno, validade vencida (tarefa diária) ou conferência pela empresa (cupom inválido, cupom vencido → expira, ou confirmação). |
-| 2.5 | [03 - Composicao de beneficios](docs/Sprint%204/Diagramas%20de%20Atividades/03%20-%20Composicao%20de%20beneficios.png) | Empresa parceira, Sistema, Aluno | Vantagem de outra empresa; benefício acima do limite (volta para o ajuste); adicionar outro benefício (laço). No uso: custo reduzido ou normal, e cashback só quando houver `CashbackMoedas`. |
+| 2.1 | [01 - Atualizar configuracoes](docs/Sprint%204/Diagramas%20de%20Atividades/01%20-%20Atualizar%20configuracoes.md) | Admin, Front-end, `ConfiguracaoController`, `ConfiguracaoSistema`, módulos clientes | Sem permissão (403); valores inválidos (400, volta para a edição); falha ao gravar (rollback). O fork mostra que, após o commit, a tela confirma e os módulos passam a ler os novos valores. |
+| 2.3 | [02 - Ciclo do resgate](docs/Sprint%204/Diagramas%20de%20Atividades/02%20-%20Ciclo%20do%20resgate.md) | Aluno, Sistema, Empresa parceira | Saldo insuficiente; depois de emitido, o que ocorrer primeiro: cancelamento pelo aluno, validade vencida (tarefa diária) ou conferência pela empresa (cupom inválido, cupom vencido → expira, ou confirmação). |
+| 2.5 | [03 - Composicao de beneficios](docs/Sprint%204/Diagramas%20de%20Atividades/03%20-%20Composicao%20de%20beneficios.md) | Empresa parceira, Sistema, Aluno | Vantagem de outra empresa; benefício acima do limite (volta para o ajuste); adicionar outro benefício (laço). No uso: custo reduzido ou normal, e cashback só quando houver `CashbackMoedas`. |

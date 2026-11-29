@@ -23,7 +23,7 @@ flowchart TD
     d1{" "}
     lim["Consultar os limites em<br/>ConfiguracaoSistema (2.1)"]
     d2{" "}
-    grav["Gravar BeneficioAdicional"]
+    grav["Gravar BeneficioCadastrado"]
     mont["Montar a cadeia: VantagemBase<br/>envolvida pelos decorators,<br/>na ordem cadastrada"]
     pub["Publicar no catálogo com custo<br/>efetivo e lista de benefícios"]
     d4{" "}
