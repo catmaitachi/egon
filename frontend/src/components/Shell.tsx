@@ -79,6 +79,7 @@ const areas = [
   { to: routes.admin.alunos, label: 'Alunos' },
   { to: routes.admin.empresas, label: 'Empresas' },
   { to: routes.admin.admins, label: 'Admins' },
+  { to: routes.admin.configuracoes, label: 'Configurações' },
 ]
 
 // As áreas do admin. No celular o trilho rola de lado em vez de quebrar em várias linhas.

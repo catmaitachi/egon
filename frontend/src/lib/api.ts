@@ -96,6 +96,22 @@ export type Regras = {
 
 export type Carteira = { professor: Pessoa; saldo: number; regras: Regras }
 
+// 2.1: os valores vigentes do sistema. Qualquer perfil lê; só o admin salva.
+export type DataComemorativa = { dia: number; mes: number; nome: string }
+export type Configuracoes = {
+  cotaSemestral: number
+  validadeCupomDias: number
+  percentualMaximoBeneficios: number
+  estornarAoExpirar: boolean
+  datasComemorativas: DataComemorativa[]
+  regrasPadrao: Regras
+}
+export type ConfiguracoesEdicao = Omit<Configuracoes, 'cotaSemestral' | 'validadeCupomDias' | 'percentualMaximoBeneficios'> & {
+  cotaSemestral: number | null
+  validadeCupomDias: number | null
+  percentualMaximoBeneficios: number | null
+}
+
 export type StatusTransferencia = 'PENDENTE' | 'APROVADA' | 'RECUSADA' | 'CANCELADA'
 
 // O valor é sempre positivo: o sinal vem do tipo. Repasses trazem status e a origem (o professor dos Egos).
@@ -330,6 +346,10 @@ export const api = {
     catalogo: () => request<VantagemCatalogo[]>('/vantagens'),
   },
   resumo: () => request<Resumo>('/admin/resumo'),
+  configuracoes: {
+    ler: () => request<Configuracoes>('/configuracoes'),
+    salvar: (c: ConfiguracoesEdicao) => request<Configuracoes>('/configuracoes', send('PUT', c)),
+  },
   // Só existem com a API em dev (egon.dev=true); fora disso, 404.
   dev: {
     contas: () => request<ContaDev[]>('/dev/contas'),

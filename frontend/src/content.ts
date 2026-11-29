@@ -51,6 +51,7 @@ export const routes = {
     alunos: '/admin/alunos',
     empresas: '/admin/empresas',
     admins: '/admin/admins',
+    configuracoes: '/admin/configuracoes',
   },
 }
 

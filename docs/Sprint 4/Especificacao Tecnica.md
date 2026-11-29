@@ -10,9 +10,9 @@ Convenções: os erros seguem o `ErroResponse` atual (`{ codigo, mensagem, campo
 
 | Classe | Responsabilidade | Camada MVC |
 |---|---|---|
-| `ConfiguracaoController` | `GET /configuracoes` e `PUT /configuracoes`, convertendo de e para `ConfiguracoesDto` | Controller |
+| `ConfiguracaoController` | `GET /configuracoes` e `PUT /configuracoes`, convertendo de `ConfiguracoesRequest` e para `ConfiguracoesResponse` (o padrão `XRequest`/`XResponse` do pacote `dto`) | Controller |
 | `ConfiguracaoSistema` (singleton) | Única fonte dos valores vigentes. Consulta sem acesso ao banco, valida e aplica as atualizações | Model (serviço de domínio) |
-| `Configuracoes` (record) | Os valores de uma versão, imutáveis | Model |
+| `Configuracoes` (record) | Os valores de uma versão, imutáveis. As regras padrão também são um record (`RegrasPadrao`), e o `ProfessorService` cria uma `RegrasMoeda` nova a partir dele | Model |
 | `DataComemorativa` (record) | Dia, mês e nome de uma data comemorativa | Model |
 | `ParametrosSistema` (entidade, uma linha, `id = 1`) | Persistir os valores entre reinícios | Model (persistência) |
 | `CotaSemestralService`, `ResgateService`, `VantagemService`, `ProfessorService`, `MontadorDeOferta` | Ler os valores no momento do uso, sem guardar cópia | Model (serviços clientes) |
@@ -161,7 +161,8 @@ sequenceDiagram
   - qualquer outra operação proibida responde 409 `TRANSICAO_INVALIDA`.
 - **Ligação com o 2.5**: ao confirmar, o `ResgateService` monta a oferta da vantagem pelo `MontadorDeOferta` e a passa no `ContextoUso(aluno, resgate, oferta)`. `AguardandoUtilizacao.confirmar` chama `ctx.oferta().aoConfirmarUso(ctx)`. Assim o estado não depende do serviço de vantagens.
 - **Concorrência**: as operações travam o resgate (`findBloqueadoByCodigo`, como hoje). O estorno trava professor → carteira na ordem de id, a mesma ordem das outras operações.
-- **Persistência**: a coluna `status` guarda o `StatusResgate` como texto. A tabela `cupom` vira `resgate` com as colunas `validade` e `status` novas. Os cupons `EMITIDO` passam a `AGUARDANDO_UTILIZACAO` e os `USADO` a `CONFIRMADO`.
+- **Estorno e a conta de Egos**: o resgate cancelado ou expirado com estorno sai da soma `resgatados`, porque os Egos voltaram para `comAlunos`.
+- **Persistência**: a coluna `status` guarda o `StatusResgate` como texto, e a entidade `Resgate` fica na tabela `resgate`, com as colunas `validade` e `status`. Não há migração dos cupons antigos: como o `ddl-auto=update` só criaria uma tabela nova e vazia, o banco de dev passa para `data/egon4`, a mesma convenção da troca para `egon3`.
 
 ### Integração
 
@@ -234,7 +235,7 @@ sequenceDiagram
 
 - **Limite somado**: a soma dos percentuais de `DescontoCategoria` e `BonusDataComemorativa` de uma vantagem não pode passar de `percentualMaximoBeneficios`. Ao gravar, o `VantagemService` recusa com 422 `LIMITE_BENEFICIOS`, apontando o campo `beneficios`. O `MontadorDeOferta` confere de novo ao montar e, se o limite tiver baixado depois do cadastro, aplica só os benefícios na ordem até atingir o limite.
 - **Datas comemorativas**: vêm da lista em `ConfiguracaoSistema`, comparando dia e mês no fuso `America/Sao_Paulo` (`egon.fuso`). O `BonusDataComemorativa` reduz `custo × percentual / 100`, arredondado para baixo, e o custo mínimo é 1 Ego.
-- **Cashback**: `CashbackMoedas.aoConfirmarUso` credita `egos` ao aluno. O Ego sai da carteira do professor que mais contribuiu no `TrocaDebito` do resgate e é registrado como movimento `CASHBACK` no extrato. Assim nenhum Ego é criado fora da cota, e a conta `emitidos = comProfessores + comAlunos + reservados + resgatados` continua fechando.
+- **Cashback**: `CashbackMoedas.aoConfirmarUso` devolve ao aluno `egos` do que ele pagou. Os Egos voltam para a carteira do aluno ligada ao professor que mais contribuiu no `TrocaDebito` do resgate (no empate, o de menor id), o resgate guarda o valor devolvido e o extrato mostra o movimento `CASHBACK`. A soma `resgatados` desconta o cashback, então nenhum Ego é criado fora da cota, nunca falta saldo e a conta `emitidos = comProfessores + comAlunos + reservados + resgatados` continua fechando. Ao gravar, o cashback precisa ser menor que o custo da vantagem; se não for, 422 `LIMITE_BENEFICIOS` no campo `beneficios`. Se o custo efetivo do dia for menor ou igual ao cashback, a devolução é limitada a `custo cobrado − 1`.
 - **Ordem da cadeia**: a coluna `ordem` define o encadeamento. A `VantagemBase` fica sempre no centro.
 - **O decorator não fica na entidade JPA**: ele fica sobre `OfertaVantagem`, e a entidade continua sendo só dados (`Padroes de Projeto.md`).
 
@@ -255,7 +256,8 @@ sequenceDiagram
 
 - **Dado** `percentualMaximoBeneficios = 50` e uma vantagem com `DescontoCategoria` de 30%, **quando** a empresa acrescentar `BonusDataComemorativa` de 30%, **então** a resposta é 422 `LIMITE_BENEFICIOS` e nada é gravado.
 - **Dado** uma vantagem de custo 100 com `BonusDataComemorativa` de 20% e hoje cadastrado como data comemorativa, **quando** o catálogo for consultado, **então** `custoEfetivo = 80`, e o `custo` em data comum é 100.
-- **Dado** uma vantagem com `CashbackMoedas` de 10 Egos, **quando** a empresa confirmar o uso do cupom, **então** o saldo do aluno aumenta 10 e o extrato mostra o movimento `CASHBACK`.
+- **Dado** uma vantagem com `CashbackMoedas` de 10 Egos, **quando** a empresa confirmar o uso do cupom, **então** o saldo do aluno aumenta 10, o extrato mostra o movimento `CASHBACK` e a conta de Egos do resumo do admin continua fechando.
+- **Dado** uma vantagem de custo 100, **quando** a empresa cadastrar `CashbackMoedas` de 100 Egos, **então** a resposta é 422 `LIMITE_BENEFICIOS` e nada é gravado.
 - **Dado** uma vantagem sem benefícios, **quando** o catálogo for consultado, **então** `custoEfetivo = custo` e `beneficios = []`, como hoje.
 - **Dado** `EntregaGratuita` e `CashbackMoedas` na mesma vantagem, **quando** o catálogo for consultado, **então** `beneficios` lista os dois, na ordem cadastrada.
 

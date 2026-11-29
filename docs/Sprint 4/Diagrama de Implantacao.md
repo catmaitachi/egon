@@ -21,20 +21,22 @@ flowchart LR
     end
     subgraph JVM["«executionEnvironment» JVM 21 / Spring Boot 4.1"]
       JAR["«artifact»<br/>api-0.0.1-SNAPSHOT.jar<br/>REST · WebSocket /ws/notificacoes<br/>@Scheduled (cota semestral, expiração)<br/>e-mail assíncrono (@Async)"]
+      MOTOR["«component»<br/>motor H2 embutido<br/>(no mesmo processo)"]
     end
     subgraph DISCO["«executionEnvironment» Sistema de arquivos"]
-      H2[("«database»<br/>H2 em arquivo<br/>./data/egon3")]
+      H2[("«artifact»<br/>arquivo do banco<br/>./data/egon4.mv.db")]
       FOTOS["«artifact»<br/>pasta de fotos<br/>data/fotos"]
     end
   end
 
-  SMTP["«device» Servidor SMTP<br/>(externo, opcional:<br/>spring.mail.host)"]
+  SMTP["«device» «external»<br/>Servidor SMTP<br/>(opcional: spring.mail.host)"]
 
   DIST -. "carregada pelo navegador" .-> SPA
   SPA -- "HTTP/JSON (REST) em /api" --> PROXY
   SPA -- "WebSocket /api/ws/notificacoes" --> PROXY
   PROXY -- "HTTP e WebSocket para localhost:8080<br/>(retira o prefixo /api)" --> JAR
-  JAR -- "JDBC" --> H2
+  JAR -- "JDBC em processo" --> MOTOR
+  MOTOR -- "lê e grava" --> H2
   JAR -- "sistema de arquivos" --> FOTOS
   JAR -- "SMTP" --> SMTP
 

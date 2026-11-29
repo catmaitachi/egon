@@ -17,6 +17,7 @@ import { Painel } from './pages/Painel'
 import { CadastroAluno } from './pages/CadastroAluno'
 import { CadastroEmpresa } from './pages/CadastroEmpresa'
 import { Admins, Alunos, Cursos, Empresas, Instituicoes, Professores } from './pages/admin/Gestoes'
+import { Configuracoes } from './painel/admin/Configuracoes'
 import { NaoEncontrada } from './pages/NaoEncontrada'
 
 const admin = (pagina: React.ReactNode) => <RotaProtegida perfis={['ADMIN']}>{pagina}</RotaProtegida>
@@ -45,6 +46,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path={routes.admin.alunos} element={admin(<Alunos />)} />
             <Route path={routes.admin.empresas} element={admin(<Empresas />)} />
             <Route path={routes.admin.admins} element={admin(<Admins />)} />
+            <Route path={routes.admin.configuracoes} element={admin(<Configuracoes />)} />
             <Route path="*" element={<NaoEncontrada />} />
           </Routes>
         </SessaoProvider>

@@ -34,6 +34,7 @@ public class ProfessorService {
     private final TransacaoRepository transacoes;
     private final CotaSemestralRepository cotas;
     private final CotaSemestralService cotasDoSemestre;
+    private final ConfiguracaoSistema configuracao;
     private final InstituicaoRepository instituicoes;
     private final UsuarioRepository usuarios;
     private final PasswordEncoder senhas;
@@ -72,6 +73,7 @@ public class ProfessorService {
                 .orElseThrow(ApiException::instituicaoNaoEncontrada));
         professor.setLogin(requisicao.login());
         professor.setSenha(senhas.encode(requisicao.senha()));
+        professor.setRegras(configuracao.consultar().regrasPadrao().paraRegrasMoeda());
         professores.save(professor);
         cotasDoSemestre.creditar(professor);
         return ProfessorResponse.de(professor);

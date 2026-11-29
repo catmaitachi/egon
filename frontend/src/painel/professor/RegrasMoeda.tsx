@@ -8,7 +8,7 @@ import { ActionButton } from '../../components/controls'
 import { FormAlert, TextField } from '../../components/fields'
 import { Notice } from '../../components/states'
 
-function Opcao({ label, dica, checked, onChange, disabled }: { label: string; dica: ReactNode; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+export function Opcao({ label, dica, checked, onChange, disabled }: { label: string; dica: ReactNode; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
     <label className={`flex cursor-pointer gap-3 ${disabled ? 'opacity-60' : ''}`}>
       <input

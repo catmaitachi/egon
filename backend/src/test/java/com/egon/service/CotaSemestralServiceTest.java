@@ -28,6 +28,7 @@ class CotaSemestralServiceTest {
 
     @Autowired ProfessorRepository professores;
     @Autowired CotaSemestralRepository cotas;
+    @Autowired ConfiguracaoSistema configuracao;
 
     /** Helena Duarte, pré-cadastrada. */
     private UUID helena;
@@ -39,7 +40,7 @@ class CotaSemestralServiceTest {
 
     /** O serviço com o relógio parado no instante dado, em UTC: o fuso de São Paulo é por conta dele. */
     private CotaSemestralService em(String instante) {
-        return new CotaSemestralService(professores, cotas, Clock.fixed(Instant.parse(instante), ZoneOffset.UTC));
+        return new CotaSemestralService(professores, cotas, configuracao, Clock.fixed(Instant.parse(instante), ZoneOffset.UTC));
     }
 
     private int saldo(UUID id) {

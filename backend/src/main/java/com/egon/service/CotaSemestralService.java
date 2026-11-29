@@ -22,13 +22,12 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class CotaSemestralService {
 
-    static final int VALOR = 1000;
-
     /** O semestre é o do calendário da instituição, não o do relógio do servidor. */
     private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 
     private final ProfessorRepository professores;
     private final CotaSemestralRepository cotas;
+    private final ConfiguracaoSistema configuracao;
     private final Clock relogio;
 
     /**
@@ -41,11 +40,12 @@ public class CotaSemestralService {
     public void creditar() {
         Instant agora = relogio.instant();
         String semestre = semestre(agora);
+        int valor = configuracao.consultar().cotaSemestral();
         for (UUID id : professores.findIdsSemCota(semestre)) {
             // A trava evita perder um envio que esteja debitando o mesmo saldo agora.
             Professor professor = professores.findBloqueadoById(id).orElseThrow();
-            professor.setSaldo(professor.getSaldo() + VALOR);
-            cotas.save(new CotaSemestral(professor, semestre, VALOR, agora));
+            professor.setSaldo(professor.getSaldo() + valor);
+            cotas.save(new CotaSemestral(professor, semestre, valor, agora));
         }
     }
 
@@ -54,9 +54,10 @@ public class CotaSemestralService {
     public void creditar(Professor professor) {
         Instant agora = relogio.instant();
         String semestre = semestre(agora);
+        int valor = configuracao.consultar().cotaSemestral();
         if (!cotas.existsByProfessorIdAndSemestre(professor.getId(), semestre)) {
-            professor.setSaldo(professor.getSaldo() + VALOR);
-            cotas.save(new CotaSemestral(professor, semestre, VALOR, agora));
+            professor.setSaldo(professor.getSaldo() + valor);
+            cotas.save(new CotaSemestral(professor, semestre, valor, agora));
         }
     }
 

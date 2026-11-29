@@ -233,4 +233,14 @@ public class ApiException extends RuntimeException {
                 "Esta empresa tem vantagens resgatadas e não pode ser excluída: os cupons dos alunos dependem dela.");
     }
 
+    public static ApiException dataComemorativaInvalida(int dia, int mes) {
+        return new ApiException(HttpStatus.BAD_REQUEST, "DADOS_INVALIDOS", "datasComemorativas",
+                "%02d/%02d não existe no calendário.".formatted(dia, mes));
+    }
+
+    public static ApiException dataComemorativaRepetida(int dia, int mes) {
+        return new ApiException(HttpStatus.BAD_REQUEST, "DADOS_INVALIDOS", "datasComemorativas",
+                "%02d/%02d aparece mais de uma vez.".formatted(dia, mes));
+    }
+
 }
