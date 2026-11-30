@@ -159,7 +159,7 @@ sequenceDiagram
   - confirmar um Confirmado continua respondendo 409 `CUPOM_USADO` (o front atual já trata);
   - confirmar um Expirado responde 409 `CUPOM_EXPIRADO`;
   - qualquer outra operação proibida responde 409 `TRANSICAO_INVALIDA`.
-- **Ligação com o 2.5**: ao confirmar, o `ResgateService` monta a oferta da vantagem pelo `MontadorDeOferta` e a passa no `ContextoUso(aluno, resgate, oferta)`. `AguardandoUtilizacao.confirmar` chama `ctx.oferta().aoConfirmarUso(ctx)`. Assim o estado não depende do serviço de vantagens.
+- **Ligação com o 2.5**: ao confirmar, o `ResgateService` monta a oferta da vantagem pelo `MontadorDeOferta` e a passa no `ContextoUso(agora, configuracoes, carteiras, oferta)`. `AguardandoUtilizacao.confirmar` chama `ctx.oferta().aoConfirmarUso(ctx, resgate)`. As carteiras entram pela interface `CarteirasDoResgate`, então o estado não depende de repositórios nem do serviço de vantagens.
 - **Concorrência**: as operações travam o resgate (`findBloqueadoByCodigo`, como hoje). O estorno trava professor → carteira na ordem de id, a mesma ordem das outras operações.
 - **Estorno e a conta de Egos**: o resgate cancelado ou expirado com estorno sai da soma `resgatados`, porque os Egos voltaram para `comAlunos`.
 - **Persistência**: a coluna `status` guarda o `StatusResgate` como texto, e a entidade `Resgate` fica na tabela `resgate`, com as colunas `validade` e `status`. Não há migração dos cupons antigos: como o `ddl-auto=update` só criaria uma tabela nova e vazia, o banco de dev passa para `data/egon4`, a mesma convenção da troca para `egon3`.

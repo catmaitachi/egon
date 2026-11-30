@@ -12,6 +12,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.egon.dto.CupomResponse;
 import com.egon.exception.ApiException;
@@ -36,6 +37,7 @@ import com.egon.security.Perfil;
 import com.egon.service.TransferenciaNotificada.Aviso;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * HU09 e HU10: o aluno troca Egos por uma vantagem e recebe um cupom; a empresa confere o código e
@@ -46,6 +48,7 @@ import lombok.RequiredArgsConstructor;
  * (a mesma ordem professor → carteira de envios e repasses): dois resgates ao mesmo tempo não gastam
  * os mesmos Egos e ninguém espera em círculo.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ResgateService {
@@ -60,6 +63,7 @@ public class ResgateService {
     private final ConfiguracaoSistema configuracao;
     private final MovimentoDeEgos carteirasDoResgate;
     private final MontadorDeOferta montador;
+    private final TransactionTemplate transacao;
     private final Clock relogio;
     private final ApplicationEventPublisher eventos;
 
@@ -151,16 +155,25 @@ public class ResgateService {
         return avisar(resgate, "CANCELADO");
     }
 
-    /** Uma vez por dia, logo depois da meia-noite: expira os resgates que passaram da validade. */
+    /**
+     * Uma vez por dia, logo depois da meia-noite: expira os resgates que passaram da validade. Cada um
+     * na sua transação: as travas duram só aquele resgate (uma confirmação ou um cancelamento ao mesmo
+     * tempo não fica esperando a tarefa inteira), e um que falha não desfaz os outros.
+     */
     @Scheduled(cron = "0 10 0 * * *", zone = "America/Sao_Paulo")
-    @Transactional
     public void expirarVencidos() {
         for (String codigo : cupons.codigosVencidos(agora())) {
-            Resgate resgate = cupons.findBloqueadoByCodigo(codigo).orElseThrow();
-            // Entre a lista e a trava alguém pode ter confirmado ou cancelado.
-            if (resgate.getStatus() == StatusResgate.AGUARDANDO_UTILIZACAO) {
-                resgate.expirar(contexto(resgate));
-                avisar(resgate, "EXPIRADO");
+            try {
+                transacao.executeWithoutResult(t -> {
+                    Resgate resgate = cupons.findBloqueadoByCodigo(codigo).orElseThrow();
+                    // Entre a lista e a trava alguém pode ter confirmado ou cancelado.
+                    if (resgate.getStatus() == StatusResgate.AGUARDANDO_UTILIZACAO) {
+                        resgate.expirar(contexto(resgate));
+                        avisar(resgate, "EXPIRADO");
+                    }
+                });
+            } catch (RuntimeException e) {
+                log.error("Resgate {} não expirou; fica para a próxima execução", codigo, e);
             }
         }
     }

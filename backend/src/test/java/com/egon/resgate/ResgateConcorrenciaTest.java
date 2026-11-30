@@ -213,4 +213,23 @@ class ResgateConcorrenciaTest {
         }
     }
 
+    @Test
+    @DisplayName("a tarefa diária expira cada resgate na sua transação: um que falha não desfaz nem trava os outros")
+    void expiracaoIsolaFalhas() {
+        UUID caneta = vantagens.cadastrar(livraria, new VantagemRequest("Caneta", "Uma caneta", 50, TipoVantagem.PRODUTO),
+                new MockMultipartFile("foto", "f.png", "image/png", Dados.PNG)).id();
+        String livroCodigo = resgates.resgatar(ana, livro).codigo();
+        String canetaCodigo = resgates.resgatar(ana, caneta).codigo();
+        vencer(livroCodigo);
+        vencer(canetaCodigo);
+        // O livro saiu da carteira da Helena e a caneta da do Ricardo: sem a carteira, o estorno da caneta falha.
+        jdbc.update("delete from carteira where aluno_id = ? and professor_id = ?", ana, ricardo);
+
+        resgates.expirarVencidos();
+
+        assertThat(cupons.findById(livroCodigo).orElseThrow().getStatus()).isEqualTo(StatusResgate.EXPIRADO);
+        assertThat(cupons.findById(canetaCodigo).orElseThrow().getStatus()).isEqualTo(StatusResgate.AGUARDANDO_UTILIZACAO);
+        assertThat(carteiras.somaPorAluno(ana)).isEqualTo(100);
+    }
+
 }

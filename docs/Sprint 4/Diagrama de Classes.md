@@ -113,19 +113,15 @@ classDiagram
 
   %% ---- 2.1 Singleton ----
   class ConfiguracaoController {
-    +consultar() Configuracoes
-    +atualizar(novos: Configuracoes) Configuracoes
+    +consultar() ConfiguracoesResponse
+    +atualizar(req: ConfiguracoesRequest) ConfiguracoesResponse
   }
   class ConfiguracaoSistema {
     <<singleton>>
     -atual: Configuracoes
-    +cotaSemestral() int
-    +validadeCupom() Duration
-    +percentualMaximoBeneficios() int
-    +estornarAoExpirar() boolean
-    +datasComemorativas() List~DataComemorativa~
-    +regrasPadrao() RegrasMoeda
-    +atualizar(novos: Configuracoes) void
+    +carregar() void
+    +consultar() Configuracoes
+    +atualizar(novos: Configuracoes) Configuracoes
   }
   class Configuracoes {
     <<record>>
@@ -134,7 +130,16 @@ classDiagram
     percentualMaximoBeneficios: int
     estornarAoExpirar: boolean
     datasComemorativas: List~DataComemorativa~
-    regrasPadrao: RegrasMoeda
+    regrasPadrao: RegrasPadrao
+  }
+  class RegrasPadrao {
+    <<record>>
+    permiteRepasse: boolean
+    exigeAprovacao: boolean
+    valorMaximo: Integer
+    limiteMensal: Integer
+    mesmoCurso: boolean
+    +paraRegrasMoeda() RegrasMoeda
   }
   class DataComemorativa {
     <<record>>
@@ -165,13 +170,13 @@ classDiagram
   class ResgateController {
     +resgatar(id: UUID, req: ResgateRequest) CupomResponse
     +confirmar(id: UUID, codigo: String) CupomResponse
-    +cancelar(codigo: String) CupomResponse
+    +cancelar(codigo: String, conta: ContaLogada) CupomResponse
   }
   class ResgateService {
     <<service>>
     +resgatar(idAluno: UUID, idVantagem: UUID) CupomResponse
-    +confirmar(empresa: UUID, digitado: String) CupomResponse
-    +cancelar(codigo: String) CupomResponse
+    +confirmar(empresa: UUID, digitado: String) ConfirmacaoResultado
+    +cancelar(quem: ContaLogada, digitado: String) CupomResponse
     +expirarVencidos() void
   }
   class Resgate {
@@ -179,27 +184,28 @@ classDiagram
     -status: StatusResgate
     -validade: Instant
     -dataUso: Instant
-    +gerarCupom() void
-    +confirmar(ctx: ContextoUso) void
-    +cancelar() void
-    +expirar() void
-    -mudarPara(novo: StatusResgate) void
+    -dataEstorno: Instant
+    -cashback: int
+    +gerarCupom(codigo: String, ctx: ContextoUso) void
+    +confirmar(ctx: ContextoUso) boolean
+    +cancelar(ctx: ContextoUso) void
+    +expirar(ctx: ContextoUso) void
+    +somarCashback(egos: int) void
   }
   class EstadoResgate {
     <<interface>>
-    +gerarCupom(r: Resgate) void
-    +confirmar(r: Resgate, ctx: ContextoUso) void
-    +cancelar(r: Resgate) void
-    +expirar(r: Resgate) void
+    +gerarCupom(r: Resgate, codigo: String, ctx: ContextoUso) void
+    +confirmar(r: Resgate, ctx: ContextoUso) boolean
+    +cancelar(r: Resgate, ctx: ContextoUso) void
+    +expirar(r: Resgate, ctx: ContextoUso) void
   }
   class Solicitado {
-    +gerarCupom(r: Resgate) void
-    +cancelar(r: Resgate) void
+    +gerarCupom(r: Resgate, codigo: String, ctx: ContextoUso) void
   }
   class AguardandoUtilizacao {
-    +confirmar(r: Resgate, ctx: ContextoUso) void
-    +cancelar(r: Resgate) void
-    +expirar(r: Resgate) void
+    +confirmar(r: Resgate, ctx: ContextoUso) boolean
+    +cancelar(r: Resgate, ctx: ContextoUso) void
+    +expirar(r: Resgate, ctx: ContextoUso) void
   }
   class Confirmado
   class Cancelado
@@ -215,9 +221,18 @@ classDiagram
   }
   class ContextoUso {
     <<record>>
-    aluno: Aluno
-    resgate: Resgate
+    agora: Instant
+    configuracoes: Configuracoes
+    carteiras: CarteirasDoResgate
     oferta: OfertaVantagem
+  }
+  class CarteirasDoResgate {
+    <<interface>>
+    +estornar(r: Resgate) void
+    +devolver(r: Resgate, egos: int) void
+  }
+  class MovimentoDeEgos {
+    <<component>>
   }
 
   %% ---- 2.5 Decorator ----
@@ -234,14 +249,14 @@ classDiagram
     +custo(data: LocalDate) int
     +descricao() String
     +beneficios() List~String~
-    +aoConfirmarUso(ctx: ContextoUso) void
+    +aoConfirmarUso(ctx: ContextoUso, r: Resgate) void
   }
   class VantagemBase {
     -vantagem: Vantagem
   }
   class BeneficioAdicional {
     <<abstract>>
-    #oferta: OfertaVantagem
+    #envolvida: OfertaVantagem
   }
   class DescontoCategoria {
     -categoria: String
@@ -253,7 +268,7 @@ classDiagram
   }
   class CashbackMoedas {
     -egos: int
-    +aoConfirmarUso(ctx: ContextoUso) void
+    +aoConfirmarUso(ctx: ContextoUso, r: Resgate) void
   }
   class BonusDataComemorativa {
     -percentual: int
@@ -261,6 +276,7 @@ classDiagram
   }
   class MontadorDeOferta {
     +montar(v: Vantagem) OfertaVantagem
+    +hoje() LocalDate
   }
   class BeneficioCadastrado {
     <<entity>>
@@ -274,7 +290,7 @@ classDiagram
     DESCONTO_CATEGORIA
     ENTREGA_GRATUITA
     CASHBACK
-    BONUS_DATA
+    BONUS_DATA_COMEMORATIVA
   }
 
   Usuario <|-- Professor
@@ -328,7 +344,8 @@ classDiagram
   MontadorDeOferta --> BeneficioCadastrado
   BeneficioCadastrado --> Vantagem
   Configuracoes --> DataComemorativa
-  Configuracoes --> RegrasMoeda
+  Configuracoes --> RegrasPadrao
+  RegrasPadrao ..> RegrasMoeda
   Resgate --> StatusResgate
   StatusResgate ..> EstadoResgate
   CashbackMoedas ..> ContextoUso
@@ -338,6 +355,8 @@ classDiagram
   ResgateController --> ResgateService
   VantagemController --> VantagemService
   ContextoUso --> OfertaVantagem
+  ContextoUso --> CarteirasDoResgate
+  CarteirasDoResgate <|.. MovimentoDeEgos
   ResgateService ..> MontadorDeOferta
 
   note for ConfiguracaoSistema "Singleton: escopo singleton do Spring (@Component).<br/>Valores num record imutável numa referência volatile,<br/>trocada só depois do commit."
@@ -359,6 +378,9 @@ classDiagram
   style Expirado fill:#3f25c9,stroke:#6a4cff,color:#fbf9fa
   style StatusResgate fill:#3f25c9,stroke:#6a4cff,color:#fbf9fa
   style ContextoUso fill:#3f25c9,stroke:#6a4cff,color:#fbf9fa
+  style RegrasPadrao fill:#3f25c9,stroke:#6a4cff,color:#fbf9fa
+  style CarteirasDoResgate fill:#3f25c9,stroke:#6a4cff,color:#fbf9fa
+  style MovimentoDeEgos fill:#3f25c9,stroke:#6a4cff,color:#fbf9fa
   style OfertaVantagem fill:#3f25c9,stroke:#6a4cff,color:#fbf9fa
   style VantagemBase fill:#3f25c9,stroke:#6a4cff,color:#fbf9fa
   style BeneficioAdicional fill:#3f25c9,stroke:#6a4cff,color:#fbf9fa
